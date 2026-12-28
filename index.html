@@ -918,6 +918,34 @@ function openClinical(id){
 function viewClinical(id){let r=db.clinicalRecords.find(x=>x.id===id);if(!r)return;modal('Clinical encounter',`<div class="panel"><b>${esc(r.patient)}</b><p class="small">${esc(r.date)} · ${esc(r.doctor)}</p><h3>Chief complaint</h3><p>${esc(r.complaint||'—')}</p><h3>Vitals & allergies</h3><p>${esc(r.vitals||'—')} · ${esc(r.allergies||'—')}</p><h3>Medical / surgical / family history</h3><p>${esc(r.history||'—')}</p><h3>Medical / surgical / family history</h3><p>${esc(r.history||'—')}</p><h3>Assessment</h3><p>${esc(r.diagnosis||'—')}</p><h3>Notes / plan</h3><p>${esc(r.notes||'—')}</p><h3>Medication plan</h3><p>${esc(r.meds||'—')}</p><h3>Investigations</h3><p>${esc(r.tests||'—')}</p></div>`,'Close',closeModal)}
 function renderQueue(c){let q=db.queue.filter(x=>x.date===today()),waiting=q.filter(x=>x.state==='Waiting'),consult=q.filter(x=>x.state==='In consultation'),done=q.filter(x=>x.state==='Done');c.innerHTML=`<div class="metrics">${metric('Waiting',waiting.length)}${metric('In consultation',consult.length)}${metric('Completed',done.length)}${metric('Queue entries',q.length)}</div><section class="panel"><div class="row"><div><h2>OPD queue board</h2><div class="small">Today's token list and patient flow.</div></div><div class="actions"><button class="btn" onclick="printOPDQueue()">Print queue</button><button class="btn primary" onclick="openQueue()">+ Add to queue</button></div></div><div class="toolbar"><input id="queueSearch" placeholder="Search patient, doctor or token" oninput="filterOPDQueue()"><select id="queueState" onchange="filterOPDQueue()">${options(['All','Waiting','In consultation','Done','Cancelled'],'All')}</select></div><div id="queueRows"></div></section><p class="small">Local workflow only. No network-connected waiting-room display or live token screen.</p>`;filterOPDQueue()}
 function filterOPDQueue(){let q=db.queue.filter(x=>x.date===today()),term=($('queueSearch')?.value||'').toLowerCase(),state=$('queueState')?.value||'All';q=q.filter(x=>(String(x.token)+' '+x.patient+' '+x.doctor).toLowerCase().includes(term)&&(state==='All'||x.state===state)).sort((a,b)=>a.token-b.token);$('queueRows').innerHTML=table(['Token','Patient','Doctor','Arrival','Reason','State','Actions'],q.map(x=>`<tr><td><b>#${x.token}</b></td><td>${esc(x.patient)}</td><td>${esc(x.doctor)}</td><td>${esc(x.arrival)}</td><td>${esc(x.reason||'—')}</td><td>${status(x.state)}</td><td><button class="btn" onclick="advanceQueue(${x.id})">Next state</button> <button class="btn" onclick="printOPDToken(${x.id})">Print token</button> <button class="btn danger" onclick="removeRecord('queue',${x.id})">Remove</button></td></tr>`))}
+function openQueue(id){
+ let q=db.queue.find(x=>x.id===id)||{};
+ let now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+ let nextToken=q.token||(Math.max(0,...db.queue.filter(x=>x.date===today()).map(x=>Number(x.token)||0))+1);
+ let pOpts=`<option value="">Walk-in / enter name below</option>`+patientOptions(q.patientId||'');
+ let dOpts=`<option value="Any available doctor">Any available doctor</option>`+staffOptions('Doctor',q.doctor||'');
+ modal(id?'Edit queue token':'Add to OPD queue',`<div class="form">${field('Token #',`<input id="qToken" type="number" min="1" value="${esc(nextToken)}">`)}${field('Date *',`<input id="qDate" type="date" value="${q.date||today()}">`)}${field('Select patient',`<select id="qPatientId">${pOpts}</select>`)}${field('Patient name (if walk-in)',`<input id="qPatientName" placeholder="Type name if not listed" value="${esc(q.patient||'')}">`)}${field('Doctor',`<select id="qDoctor">${dOpts}</select>`)}${field('Arrival time',`<input id="qArrival" type="time" value="${esc(q.arrival||`${hh}:${mm}`)}">`)}${field('State',`<select id="qState">${options(['Waiting','In consultation','Done','Cancelled'],q.state||'Waiting')}</select>`)}${field('Reason / notes',`<input id="qReason" placeholder="e.g. Consultation, follow-up" value="${esc(q.reason||'')}">`,true)}</div>`,'Save token',()=>{
+  let pid=$('qPatientId').value,p=db.patients.find(x=>String(x.id)===pid);
+  let patientName=(p?p.name:$('qPatientName').value.trim());
+  if(!patientName)return alert('Select a patient or enter a walk-in patient name.');
+  let date=$('qDate').value||today(),state=$('qState').value||'Waiting',nowIso=new Date().toISOString();
+  let d={id:id||uid(),token:Number($('qToken').value)||nextToken,date,patientId:p?p.id:(q.patientId||null),patient:patientName,doctor:$('qDoctor').value||'Any available doctor',arrival:$('qArrival').value||`${hh}:${mm}`,reason:$('qReason').value.trim(),state,createdAt:q.createdAt||nowIso};
+  if(state==='In consultation'){d.calledAt=q.calledAt||nowIso;d.startedAt=q.startedAt||nowIso}
+  if(state==='Done'){d.calledAt=q.calledAt||null;d.startedAt=q.startedAt||null;d.completedAt=q.completedAt||nowIso}
+  if(id)Object.assign(q,d);else db.queue.push(d);
+  closeModal();save();
+ });
+ $('qPatientId').addEventListener('change',()=>{let p=db.patients.find(x=>String(x.id)===$('qPatientId').value);if(p)$('qPatientName').value=p.name});
+}
+function advanceQueue(id){
+ let x=db.queue.find(q=>q.id===id);if(!x)return;
+ let nowIso=new Date().toISOString();
+ if(x.state==='Waiting'){x.state='In consultation';x.calledAt=x.calledAt||nowIso;x.startedAt=x.startedAt||nowIso}
+ else if(x.state==='In consultation'){x.state='Done';x.completedAt=nowIso}
+ else{return alert('Token #'+x.token+' is already '+x.state+'.')}
+ if(!x.createdAt)x.createdAt=nowIso;
+ save();
+}
 function printOPDToken(id){let x=db.queue.find(q=>q.id===id);if(!x)return;printDocument('OPD token '+x.token,`<div style="text-align:center;border:2px dashed #555;padding:24px"><h1>${esc(db.profile.clinic||'ClinicOS Clinic')}</h1><h2>OPD QUEUE TOKEN</h2><div style="font-size:48px;font-weight:bold">#${esc(x.token)}</div><p><b>Patient:</b> ${esc(x.patient)}</p><p><b>Doctor:</b> ${esc(x.doctor||'Any available doctor')}</p><p><b>Date:</b> ${esc(x.date)} &nbsp; <b>Arrival:</b> ${esc(x.arrival)}</p><p>Please wait until your token is called.</p></div>`)}
 function printOPDQueue(){let q=db.queue.filter(x=>x.date===today()).sort((a,b)=>a.token-b.token);printDocument('OPD queue list',`<h1>${esc(db.profile.clinic||'ClinicOS Clinic')}</h1><h2>OPD queue — ${esc(today())}</h2>${table(['Token','Patient','Doctor','Arrival','Reason','State'],q.map(x=>`<tr><td>#${x.token}</td><td>${esc(x.patient)}</td><td>${esc(x.doctor)}</td><td>${esc(x.arrival)}</td><td>${esc(x.reason||'—')}</td><td>${esc(x.state)}</td></tr>`))}`)}
 
