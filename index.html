@@ -449,7 +449,26 @@ function collectedOnDate(date){
 /* CLINICOS_OWNER_OVERVIEW_PERIOD_FILTER_V1 */
 let ownerOverviewPeriod=14;
 function setOwnerOverviewPeriod(days){ownerOverviewPeriod=Number(days)||14;render();}
+function renderRoleHome(c){
+ const cloud=window.ClinicOSCloud,st=cloud?.getState?.()||{};
+ const allowed=(cloud?.getEffectivePages?.()||[]).filter(p=>p!=='Overview');
+ const can=p=>cloud?.canAccessPage?cloud.canAccessPage(p):true;
+ const todayKey=today(),roleLabel=(cloud?.ROLE_LABELS?.[st.role]||st.role||'Team Member');
+ const cards=[];
+ if(can('Appointments'))cards.push(metric("Today's appointments",db.appointments.filter(a=>a.date===todayKey).length,'Scheduled for today'));
+ if(can('Queue'))cards.push(metric('OPD queue waiting',db.queue.filter(q=>q.date===todayKey&&q.state==='Waiting').length,'Live waiting queue'));
+ if(can('Patients'))cards.push(metric('Registered patients',db.patients.length,'Active clinic records'));
+ if(can('Tasks & SOPs'))cards.push(metric('Pending tasks',db.tasks.filter(t=>t.status!=='Completed').length,'Open checklist items'));
+ const labels=cloud?.PAGE_LABELS||{};
+ const buttons=allowed.map(p=>`<button type="button" class="btn" style="padding:14px 16px;text-align:left;min-height:54px;font-weight:600" onclick="nav('${p.replace(/'/g,"\\'")}')">${esc(labels[p]||p)}</button>`).join('');
+ c.innerHTML=`<section class="owner-hero" style="margin-bottom:16px"><span class="pill">${esc(roleLabel)} Workspace</span><h2>${esc(db.profile?.clinic||'ClinicOS')}</h2><p>Showing only the clinic features assigned to you by the Owner.</p></section>${cards.length?`<div class="metrics">${cards.slice(0,4).join('')}</div>`:''}<section class="panel"><h2>Your assigned features (${allowed.length})</h2>${allowed.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px">${buttons}</div>`:`<div class="empty">No features have been assigned to your account yet. Please ask your clinic owner.</div>`}</section>`;
+}
 function renderOverview(c){
+ const cloud=window.ClinicOSCloud;
+ if(cloud&&typeof cloud.canAccessPage==='function'&&!cloud.isOwner()&&!cloud.getState?.().demoMode&&!cloud.canAccessPage('Owner Command')){
+  renderRoleHome(c);
+  return;
+ }
  renderOwnerCommand(c);
  const now=new Date(),todayKey=today();
  const periodDays=[7,14,30,90].includes(ownerOverviewPeriod)?ownerOverviewPeriod:14;
@@ -1346,6 +1365,6 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(clinicOSAdvancedAnal
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-<script src="./supabase-config.js?v=4"></script>
-<script src="./supabase-sync.js?v=4"></script>
+<script src="./supabase-config.js?v=5"></script>
+<script src="./supabase-sync.js?v=5"></script>
 </body></html>
