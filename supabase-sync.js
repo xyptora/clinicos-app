@@ -418,8 +418,9 @@
       return;
     }
     const cfg = getConfig();
+    const redirectUrl = window.location.href.split('#')[0].split('?')[0];
     showOverlay(`
-      <div class="sb-card">
+      <form class="sb-card" id="sbAuthForm" novalidate>
         <div class="sb-brand"><i></i> ClinicOS Cloud Sync</div>
         <h2>Sign in to your clinic</h2>
         <p>Connected to <b style="color:#25233a">${esc(cfg.url.replace(/^https?:\/\//, ''))}</b>. Owners, managers, doctors, and staff each get synced access for their role.</p>
@@ -435,28 +436,57 @@
         </div>
         <div class="sb-field">
           <label>Work Email</label>
-          <input id="sbAuthEmail" type="email" placeholder="you@clinic.com" autocomplete="email">
+          <input id="sbAuthEmail" type="email" placeholder="you@clinic.com" autocomplete="email" required>
         </div>
         <div id="sbAuthPassWrap" class="sb-field" style="display:${defaultTab === 'magic' ? 'none' : 'block'}">
           <label>Password</label>
-          <input id="sbAuthPass" type="password" placeholder="••••••••" autocomplete="current-password">
+          <input id="sbAuthPass" type="password" placeholder="At least 6 characters" autocomplete="${defaultTab === 'signup' ? 'new-password' : 'current-password'}">
         </div>
         <div class="sb-actions">
-          <button type="button" class="btn primary" id="sbAuthSubmit">${defaultTab === 'signup' ? 'Create Account' : defaultTab === 'magic' ? 'Send Magic Link' : 'Sign In'}</button>
+          <button type="submit" class="btn primary" id="sbAuthSubmit">${defaultTab === 'signup' ? 'Create Account' : defaultTab === 'magic' ? 'Send Magic Link' : 'Sign In'}</button>
           <button type="button" class="btn" onclick="window.ClinicOSCloud.enterDemoMode()">Use Offline Local Demo</button>
         </div>
         <div class="sb-links">
           <button type="button" class="sb-link" id="sbForgotBtn">Forgot password?</button>
+          <button type="button" class="sb-link" id="sbResendBtn" style="display:none">Resend verification email</button>
           <button type="button" class="sb-link" onclick="window.ClinicOSCloud.openConnectionModal()">Change project</button>
         </div>
-      </div>
+      </form>
     `);
 
     let mode = defaultTab;
+    const form = document.getElementById('sbAuthForm');
     const msg = document.getElementById('sbAuthMsg');
     const nameWrap = document.getElementById('sbAuthNameWrap');
     const passWrap = document.getElementById('sbAuthPassWrap');
+    const passInput = document.getElementById('sbAuthPass');
     const submitBtn = document.getElementById('sbAuthSubmit');
+    const resendBtn = document.getElementById('sbResendBtn');
+    const forgotBtn = document.getElementById('sbForgotBtn');
+
+    function defaultLabel() {
+      return mode === 'signup' ? 'Create Account' : mode === 'magic' ? 'Send Magic Link' : 'Sign In';
+    }
+
+    function friendlyAuthError(err) {
+      const raw = String(err?.message || 'Authentication failed.');
+      const low = raw.toLowerCase();
+      if (low.includes('rate limit')) {
+        return raw + ' — Supabase\'s free built-in email sender limits emails per hour. Wait a few minutes or disable "Confirm email" temporarily in Supabase Dashboard → Authentication → Providers → Email.';
+      }
+      if (low.includes('error sending confirmation email') || low.includes('error sending email')) {
+        return raw + ' — Configure custom SMTP in Supabase or temporarily disable "Confirm email" under Authentication → Providers → Email while testing.';
+      }
+      if (low.includes('email not confirmed')) {
+        resendBtn.style.display = 'inline';
+        forgotBtn.style.display = 'none';
+        return 'Your email is not confirmed yet. Check your inbox (and spam folder), click "Resend verification email" below, or disable "Confirm email" in Supabase Authentication settings.';
+      }
+      if (low.includes('already registered')) {
+        return 'An account with this email already exists. Switch to Sign In (or click Forgot password?).';
+      }
+      return raw;
+    }
 
     document.querySelectorAll('.sb-tabs button').forEach(btn => {
       btn.onclick = () => {
@@ -464,54 +494,84 @@
         document.querySelectorAll('.sb-tabs button').forEach(b => b.classList.toggle('active', b === btn));
         nameWrap.style.display = mode === 'signup' ? 'block' : 'none';
         passWrap.style.display = mode === 'magic' ? 'none' : 'block';
-        submitBtn.textContent = mode === 'signup' ? 'Create Account' : mode === 'magic' ? 'Send Magic Link' : 'Sign In';
+        passInput.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
+        submitBtn.textContent = defaultLabel();
+        resendBtn.style.display = 'none';
+        forgotBtn.style.display = 'inline';
         msg.innerHTML = '';
       };
     });
 
-    document.getElementById('sbForgotBtn').onclick = async () => {
+    forgotBtn.onclick = async () => {
       const email = document.getElementById('sbAuthEmail').value.trim();
       if (!email) {
         msg.innerHTML = `<div class="sb-error">Enter your email above first.</div>`;
         return;
       }
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl });
       msg.innerHTML = error
-        ? `<div class="sb-error">${esc(error.message)}</div>`
+        ? `<div class="sb-error">${esc(friendlyAuthError(error))}</div>`
         : `<div class="sb-ok">Password reset email sent to ${esc(email)}.</div>`;
     };
 
-    submitBtn.onclick = async () => {
+    resendBtn.onclick = async () => {
       const email = document.getElementById('sbAuthEmail').value.trim();
-      const password = document.getElementById('sbAuthPass').value;
+      if (!email) {
+        msg.innerHTML = `<div class="sb-error">Enter your email above first.</div>`;
+        return;
+      }
+      resendBtn.disabled = true;
+      const { error } = await sb.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: redirectUrl }
+      });
+      resendBtn.disabled = false;
+      msg.innerHTML = error
+        ? `<div class="sb-error">${esc(friendlyAuthError(error))}</div>`
+        : `<div class="sb-ok">Verification email re-sent to ${esc(email)}. Check inbox and spam.</div>`;
+    };
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('sbAuthEmail').value.trim();
+      const password = passInput.value;
       const fullName = document.getElementById('sbAuthName').value.trim();
       msg.innerHTML = '';
-      if (!email) {
-        msg.innerHTML = `<div class="sb-error">Please enter your email address.</div>`;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        msg.innerHTML = `<div class="sb-error">Please enter a valid email address.</div>`;
         return;
       }
       submitBtn.disabled = true;
+      submitBtn.textContent = mode === 'signup' ? 'Creating account…' : mode === 'magic' ? 'Sending link…' : 'Signing in…';
       try {
         if (mode === 'magic') {
           const { error } = await sb.auth.signInWithOtp({
             email,
-            options: { emailRedirectTo: window.location.href.split('#')[0] }
+            options: { emailRedirectTo: redirectUrl }
           });
           if (error) throw error;
-          msg.innerHTML = `<div class="sb-ok">Magic link sent! Check your inbox for ${esc(email)}.</div>`;
+          msg.innerHTML = `<div class="sb-ok">Magic link sent! Check your inbox (and spam) for ${esc(email)}.</div>`;
         } else if (mode === 'signup') {
           if (password.length < 6) throw new Error('Password must be at least 6 characters.');
           const { data, error } = await sb.auth.signUp({
             email,
             password,
-            options: { data: { full_name: fullName } }
+            options: {
+              emailRedirectTo: redirectUrl,
+              data: { full_name: fullName }
+            }
           });
           if (error) throw error;
-          if (data.session) {
+          if (data?.session) {
             closeOverlay();
             await onSignedIn(data.session);
+          } else if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            msg.innerHTML = `<div class="sb-error">An account with this email already exists. Switch to Sign In, or click Forgot password?.</div>`;
           } else {
-            msg.innerHTML = `<div class="sb-ok">Account created! Verify your email (${esc(email)}), then sign in.</div>`;
+            resendBtn.style.display = 'inline';
+            forgotBtn.style.display = 'none';
+            msg.innerHTML = `<div class="sb-ok">Account created! Please check ${esc(email)} (including spam) and click the confirmation link, then sign in.</div>`;
           }
         } else {
           if (!password) throw new Error('Please enter your password.');
@@ -521,9 +581,10 @@
           await onSignedIn(data.session);
         }
       } catch (err) {
-        msg.innerHTML = `<div class="sb-error">${esc(err.message || 'Authentication failed.')}</div>`;
+        msg.innerHTML = `<div class="sb-error">${esc(friendlyAuthError(err))}</div>`;
       } finally {
         submitBtn.disabled = false;
+        submitBtn.textContent = defaultLabel();
       }
     };
   }
