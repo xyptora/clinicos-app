@@ -117,6 +117,7 @@
       anonKey: String(stored.anonKey || base.SUPABASE_ANON_KEY || '').trim(),
       requireAuth: base.REQUIRE_AUTH_WHEN_CONFIGURED !== false,
       enableRealtime: base.ENABLE_REALTIME !== false,
+      enableEmailFlows: base.ENABLE_EMAIL_FLOWS === true,
       debounceMs: Number(base.SYNC_DEBOUNCE_MS) > 0 ? Number(base.SYNC_DEBOUNCE_MS) : 250
     };
   }
@@ -418,6 +419,8 @@
       return;
     }
     const cfg = getConfig();
+    const emailFlowsOn = !!cfg.enableEmailFlows;
+    if (!emailFlowsOn && defaultTab === 'magic') defaultTab = 'signin';
     const redirectUrl = window.location.href.split('#')[0].split('?')[0];
     showOverlay(`
       <form class="sb-card" id="sbAuthForm" novalidate>
@@ -427,7 +430,7 @@
         <div class="sb-tabs">
           <button type="button" data-tab="signin" class="${defaultTab === 'signin' ? 'active' : ''}">Sign In</button>
           <button type="button" data-tab="signup" class="${defaultTab === 'signup' ? 'active' : ''}">Create Account</button>
-          <button type="button" data-tab="magic" class="${defaultTab === 'magic' ? 'active' : ''}">Magic Link</button>
+          ${emailFlowsOn ? `<button type="button" data-tab="magic" class="${defaultTab === 'magic' ? 'active' : ''}">Magic Link</button>` : ''}
         </div>
         <div id="sbAuthMsg"></div>
         <div id="sbAuthNameWrap" class="sb-field" style="display:${defaultTab === 'signup' ? 'block' : 'none'}">
@@ -472,18 +475,18 @@
       const raw = String(err?.message || 'Authentication failed.');
       const low = raw.toLowerCase();
       if (low.includes('rate limit')) {
-        return raw + ' — Supabase\'s free built-in email sender limits emails per hour. Wait a few minutes or disable "Confirm email" temporarily in Supabase Dashboard → Authentication → Providers → Email.';
+        return raw + ' — Supabase\'s free built-in email sender limits emails per hour. Ask your clinic owner to reset your password or configure custom SMTP later.';
       }
       if (low.includes('error sending confirmation email') || low.includes('error sending email')) {
-        return raw + ' — Configure custom SMTP in Supabase or temporarily disable "Confirm email" under Authentication → Providers → Email while testing.';
+        return raw + ' — Configure custom SMTP in Supabase or keep "Confirm email" disabled under Authentication → Sign In / Providers.';
       }
       if (low.includes('email not confirmed')) {
-        resendBtn.style.display = 'inline';
-        forgotBtn.style.display = 'none';
-        return 'Your email is not confirmed yet. Check your inbox (and spam folder), click "Resend verification email" below, or disable "Confirm email" in Supabase Authentication settings.';
+        resendBtn.style.display = emailFlowsOn ? 'inline' : 'none';
+        forgotBtn.style.display = emailFlowsOn ? 'none' : 'inline';
+        return 'Your email is not confirmed yet. Ask your clinic owner to confirm your account in Supabase Authentication → Users.';
       }
       if (low.includes('already registered')) {
-        return 'An account with this email already exists. Switch to Sign In (or click Forgot password?).';
+        return 'An account with this email already exists. Switch to Sign In, or ask your clinic owner to reset your password.';
       }
       return raw;
     }
@@ -495,6 +498,7 @@
         nameWrap.style.display = mode === 'signup' ? 'block' : 'none';
         passWrap.style.display = mode === 'magic' ? 'none' : 'block';
         passInput.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
+        passInput.setAttribute('placeholder', mode === 'signup' ? 'Min 6 chars: A-Z, a-z, 0-9, symbol' : 'Enter your password');
         submitBtn.textContent = defaultLabel();
         resendBtn.style.display = 'none';
         forgotBtn.style.display = 'inline';
@@ -503,6 +507,10 @@
     });
 
     forgotBtn.onclick = async () => {
+      if (!emailFlowsOn) {
+        msg.innerHTML = `<div class="sb-ok">Ask your clinic owner to reset your password.</div>`;
+        return;
+      }
       const email = document.getElementById('sbAuthEmail').value.trim();
       if (!email) {
         msg.innerHTML = `<div class="sb-error">Enter your email above first.</div>`;
@@ -567,11 +575,13 @@
             closeOverlay();
             await onSignedIn(data.session);
           } else if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-            msg.innerHTML = `<div class="sb-error">An account with this email already exists. Switch to Sign In, or click Forgot password?.</div>`;
+            msg.innerHTML = `<div class="sb-error">An account with this email already exists. Switch to Sign In, or ask your clinic owner to reset your password.</div>`;
           } else {
-            resendBtn.style.display = 'inline';
-            forgotBtn.style.display = 'none';
-            msg.innerHTML = `<div class="sb-ok">Account created! Please check ${esc(email)} (including spam) and click the confirmation link, then sign in.</div>`;
+            resendBtn.style.display = emailFlowsOn ? 'inline' : 'none';
+            forgotBtn.style.display = emailFlowsOn ? 'none' : 'inline';
+            msg.innerHTML = emailFlowsOn
+              ? `<div class="sb-ok">Account created! Please check ${esc(email)} (including spam) and click the confirmation link, then sign in.</div>`
+              : `<div class="sb-ok">Account created! If sign-in says unconfirmed, ask your clinic owner to confirm ${esc(email)} in Supabase Authentication → Users.</div>`;
           }
         } else {
           if (!password) throw new Error('Please enter your password.');

@@ -17,6 +17,8 @@ window.CLINICOS_SUPABASE_CONFIG = {
   REQUIRE_AUTH_WHEN_CONFIGURED: true,
   // Enable live Postgres Changes subscriptions across all connected devices
   ENABLE_REALTIME: true,
+  // Enable Magic Link & email-based password reset (turn true once custom SMTP is configured)
+  ENABLE_EMAIL_FLOWS: false,
   // Milliseconds to batch rapid edits before pushing to Supabase
   SYNC_DEBOUNCE_MS: 250
 };
