@@ -134,6 +134,7 @@ svg.chart{width:100%;height:auto;display:block}
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous"></script>
 <script src="../supabase-config.js?v=9"></script>
 <script src="../pwa-install.js?v=9" data-root="../"></script>
 <script>
@@ -175,8 +176,9 @@ svg.chart{width:100%;height:auto;display:block}
   let sb = null, session = null, ownerClinics = [], activeClinic = null;
   let entitlement = null, profileDoc = {}, growthTargets = {}, rolePerms = null;
   let members = [], invites = [], auditLogs = [];
+  let plans = [], paymentSettings = null, paymentAttempts = [], billingCycle = 'monthly', activeAttempt = null, paymentsReady = true;
   let db = makeEmptyDb();
-  let tab = 'health'; // health | overview | staff | permissions | audit | privacy
+  let tab = 'health'; // health | overview | billing | staff | permissions | audit | privacy
   let period = 30; // 1 | 7 | 14 | 30 | 90 | 0 (all)
   let permMode = 'role', permRole = 'manager', permMemberId = '', auditFilter = '';
   let rtChannel = null, permsSchemaReady = true;
@@ -677,11 +679,14 @@ svg.chart{width:100%;height:auto;display:block}
       permsSchemaReady = false;
       memRes = await sb.from('clinic_members').select('id, user_id, email, full_name, role, active, created_at').eq('clinic_id', cid).order('created_at', { ascending: true });
     }
-    const [docsRes, invRes, audRes, entRes, recs] = await Promise.all([
+    const [docsRes, invRes, audRes, entRes, plansRes, payCfgRes, payAttRes, recs] = await Promise.all([
       sb.from('clinic_documents').select('doc_key, data').eq('clinic_id', cid),
       sb.from('clinic_invites').select('id, email, full_name, role, status, expires_at, created_at').eq('clinic_id', cid).eq('status', 'pending').order('created_at', { ascending: false }),
       sb.from('audit_logs').select('id, actor_name, actor_role, action, summary, created_at').eq('clinic_id', cid).order('created_at', { ascending: false }).limit(60),
       sb.rpc('get_clinic_entitlement', { p_clinic_id: cid }),
+      sb.from('plans').select('*').order('sort_order', { ascending: true }),
+      sb.rpc('get_public_payment_settings'),
+      sb.rpc('list_clinic_payment_attempts', { p_clinic_id: cid }),
       fetchAllClinicRecords()
     ]);
 
@@ -689,6 +694,16 @@ svg.chart{width:100%;height:auto;display:block}
     invites = invRes.data || [];
     auditLogs = audRes.data || [];
     entitlement = (!entRes.error && entRes.data) ? entRes.data : null;
+    plans = (!plansRes.error && Array.isArray(plansRes.data)) ? plansRes.data : [];
+    if (!payCfgRes.error && !payAttRes.error) {
+      paymentsReady = true;
+      paymentSettings = payCfgRes.data || null;
+      paymentAttempts = Array.isArray(payAttRes.data) ? payAttRes.data : [];
+    } else {
+      paymentsReady = false;
+      paymentSettings = null;
+      paymentAttempts = [];
+    }
 
     db = makeEmptyDb();
     for (const r of recs || []) {
@@ -753,13 +768,14 @@ svg.chart{width:100%;height:auto;display:block}
       <div class="tabs">
         <button type="button" class="${tab === 'health' ? 'active' : ''}" onclick="OwnerApp.setTab('health')">Clinic Health Dashboard</button>
         <button type="button" class="${tab === 'overview' ? 'active' : ''}" onclick="OwnerApp.setTab('overview')">Clinic &amp; Plan</button>
+        <button type="button" class="${tab === 'billing' ? 'active' : ''}" onclick="OwnerApp.setTab('billing')">Billing &amp; Upgrade</button>
         <button type="button" class="${tab === 'staff' ? 'active' : ''}" onclick="OwnerApp.setTab('staff')">Staff &amp; Invites (${members.length})</button>
         <button type="button" class="${tab === 'permissions' ? 'active' : ''}" onclick="OwnerApp.setTab('permissions')">Feature Permissions</button>
         <button type="button" class="${tab === 'audit' ? 'active' : ''}" onclick="OwnerApp.setTab('audit')">Audit Log (${auditLogs.length})</button>
         <button type="button" class="${tab === 'privacy' ? 'active' : ''}" onclick="OwnerApp.setTab('privacy')">Privacy &amp; Backup</button>
       </div>
 
-      ${tab === 'health' ? renderHealthTab() : tab === 'overview' ? renderOverviewTab() : tab === 'staff' ? renderStaffTab() : tab === 'permissions' ? renderPermissionsTab() : tab === 'audit' ? renderAuditTab() : renderPrivacyTab()}
+      ${tab === 'health' ? renderHealthTab() : tab === 'overview' ? renderOverviewTab() : tab === 'billing' ? renderBillingTab() : tab === 'staff' ? renderStaffTab() : tab === 'permissions' ? renderPermissionsTab() : tab === 'audit' ? renderAuditTab() : renderPrivacyTab()}
     `;
   }
 
@@ -1306,6 +1322,203 @@ svg.chart{width:100%;height:auto;display:block}
     toast(`Erased ${erased} records.`, 'ok'); await loadClinicData();
   }
 
+  function buildUpiQrSvg(uri) {
+    try {
+      if (typeof window.qrcode !== 'function') return '';
+      const qr = window.qrcode(0, 'M');
+      qr.addData(uri);
+      qr.make();
+      return qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+    } catch { return ''; }
+  }
+
+  function renderBillingTab() {
+    if (!paymentsReady) {
+      return `<section class="panel"><h2>Billing &amp; Upgrade</h2><div class="msg-err">Payment tables are not set up yet. Ask platform admin to run <code>supabase/migration_payments.sql</code> in Supabase SQL Editor.</div></section>`;
+    }
+    const mult = Number(paymentSettings?.annual_multiplier || 10);
+    const activePlanId = entitlement?.plan_id || '';
+    const validUntil = entitlement?.valid_until ? new Date(entitlement.valid_until).toLocaleDateString('en-IN') : 'No expiry set';
+    const hasUpi = !!(paymentSettings?.upi_id && String(paymentSettings.upi_id).trim());
+    const youpiOn = !!paymentSettings?.youpi_enabled;
+
+    let payCard = '';
+    if (activeAttempt) {
+      const upiId = activeAttempt.upi_id || paymentSettings?.upi_id || '';
+      const payeeName = activeAttempt.payee_name || paymentSettings?.payee_name || 'ClinicOS';
+      const upiUri = upiId
+        ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${encodeURIComponent(Number(activeAttempt.amount_inr).toFixed(2))}&cu=INR&tn=${encodeURIComponent(activeAttempt.order_code)}`
+        : '';
+      const qrSvg = upiUri ? buildUpiQrSvg(upiUri) : '';
+      payCard = `
+        <section class="panel" style="border:2px solid var(--accent)">
+          <div class="row">
+            <div>
+              <h2>Complete UPI Payment · ${esc(activeAttempt.order_code)}</h2>
+              <div class="small">${esc(activeAttempt.plan_name || activeAttempt.plan_id)} (${esc(activeAttempt.billing_cycle)}) · <b>₹${Number(activeAttempt.amount_inr).toLocaleString('en-IN')}</b> · ${activeAttempt.period_days} days</div>
+            </div>
+            <button type="button" class="btn sm" onclick="OwnerApp.clearActiveAttempt()">Close</button>
+          </div>
+          ${activeAttempt.provider === 'youpi_pg' && activeAttempt.youpi_checkout_url ? `
+            <div class="notice" style="margin-top:12px">
+              A secure YouPI-PG checkout session was created. Complete your payment there, then return here. Status stays <b>Pending Verification</b> until bank confirmation.
+            </div>
+            <div class="actions" style="margin-top:12px">
+              <a class="btn primary" href="${esc(activeAttempt.youpi_checkout_url)}" target="_blank" rel="noopener noreferrer">Open YouPI-PG Checkout</a>
+              <button type="button" class="btn" onclick="OwnerApp.refresh()">Refresh Status</button>
+            </div>
+          ` : `
+            <div class="grid" style="margin-top:14px;grid-template-columns:220px 1fr;gap:18px;align-items:start">
+              <div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center">
+                ${qrSvg ? `<div style="width:190px;max-width:100%;margin:auto">${qrSvg}</div>` : `<div class="small">QR unavailable — use UPI ID or Open UPI App below.</div>`}
+                <div class="small" style="margin-top:6px">Scan with GPay / PhonePe / Paytm</div>
+              </div>
+              <div>
+                <div class="small" style="margin-bottom:10px">${esc(paymentSettings?.instructions || 'Pay the exact amount shown, then submit your 12-digit UTR / bank reference below.')}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
+                  <span class="pill" style="background:var(--soft);color:var(--accent);font-size:13px">UPI ID: <b>${esc(upiId)}</b></span>
+                  <button type="button" class="btn sm" onclick="OwnerApp.copyText('${esc(upiId)}','UPI ID')">Copy UPI ID</button>
+                  <button type="button" class="btn sm" onclick="OwnerApp.copyText('${esc(activeAttempt.order_code)}','Order Code')">Copy Ref</button>
+                  ${upiUri ? `<a class="btn sm teal" href="${upiUri}">Open UPI App</a>` : ''}
+                </div>
+                <div class="form" style="grid-template-columns:1fr 1fr;gap:10px">
+                  <div class="field"><label>UTR / Bank Reference Number *</label><input id="payUtrInput" placeholder="e.g. 436312345678" maxlength="36"></div>
+                  <div class="field"><label>Payer Name / Note (optional)</label><input id="payUtrNote" placeholder="e.g. Paid via HDFC GPay" maxlength="200"></div>
+                </div>
+                <div class="actions" style="margin-top:12px">
+                  <button type="button" class="btn primary" id="payUtrBtn" onclick="OwnerApp.submitUpiUtr('${esc(activeAttempt.id)}')">Submit UTR for Verification</button>
+                </div>
+              </div>
+            </div>
+          `}
+        </section>`;
+    }
+
+    const statusBadge = st => {
+      if (st === 'verified') return `<span class="pill" style="background:#e8f6ef;color:#16845d">Verified</span>`;
+      if (st === 'pending_verification') return `<span class="pill" style="background:#fff5e5;color:#b46b0e">Pending Verification</span>`;
+      if (st === 'under_investigation') return `<span class="pill" style="background:#e8f0ff;color:#2f6fe4">Under Review</span>`;
+      if (st === 'rejected') return `<span class="pill" style="background:#fff0f1;color:#c43d4d">Rejected</span>`;
+      return `<span class="pill">${esc(st)}</span>`;
+    };
+
+    return `
+      <section class="panel">
+        <div class="row">
+          <div>
+            <h2>Current Subscription</h2>
+            <div class="small">Plan: <b>${esc(entitlement?.plan_name || entitlement?.plan_id || 'Default')}</b> · Status: <b>${esc(entitlement?.status || 'active')}</b> · Valid until: <b>${esc(validUntil)}</b> · Staff: <b>${entitlement?.active_staff || members.filter(m => m.active).length}/${entitlement?.max_staff || '∞'}</b></div>
+          </div>
+          <div class="tabs" style="margin:0">
+            <button type="button" class="${billingCycle === 'monthly' ? 'active' : ''}" onclick="OwnerApp.setBillingCycle('monthly')">Monthly</button>
+            <button type="button" class="${billingCycle === 'annual' ? 'active' : ''}" onclick="OwnerApp.setBillingCycle('annual')">Annual (${mult}x price · 12 mo)</button>
+          </div>
+        </div>
+        <div class="small" style="margin-top:8px">All UPI payments stay <b>Pending Verification</b> until our team confirms the UTR on the receiving bank statement.</div>
+      </section>
+
+      ${payCard}
+
+      <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px">
+        ${plans.map(p => {
+          const amt = billingCycle === 'annual' ? Number(p.price_inr) * mult : Number(p.price_inr);
+          const isCur = p.id === activePlanId;
+          return `<section class="panel" style="margin:0;${isCur ? 'border:2px solid var(--accent)' : ''}">
+            <div class="row"><h2 style="margin:0">${esc(p.name)}</h2>${isCur ? '<span class="pill" style="background:var(--soft);color:var(--accent)">Current</span>' : ''}</div>
+            <div class="small" style="margin:4px 0 12px">${esc(p.description || '')}</div>
+            <div style="font-size:28px;font-weight:900;color:var(--nav)">₹${amt.toLocaleString('en-IN')}<span class="small" style="font-weight:600"> / ${billingCycle === 'annual' ? 'year' : 'month'}</span></div>
+            <div class="small" style="margin:8px 0 14px">${(p.enabled_pages || []).length} modules · up to ${p.max_staff} staff</div>
+            <button type="button" class="btn ${isCur ? '' : 'primary'}" style="width:100%" ${(!hasUpi && !youpiOn) ? 'disabled' : ''} onclick="OwnerApp.startUpiCheckout('${esc(p.id)}')">
+              ${youpiOn ? 'Pay via YouPI-PG (UPI)' : hasUpi ? 'Pay via UPI QR' : 'UPI Not Configured'}
+            </button>
+          </section>`;
+        }).join('') || `<section class="panel"><div class="empty">No plans found.</div></section>`}
+      </div>
+
+      <section class="panel">
+        <h2>Subscription Payment History</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Order Ref</th><th>Plan</th><th>Amount</th><th>Method</th><th>UTR</th><th>Status</th><th>Action / Note</th></tr></thead>
+          <tbody>
+            ${paymentAttempts.length ? paymentAttempts.map(a => `<tr>
+              <td>${esc(String(a.created_at || '').slice(0, 10))}</td>
+              <td><b>${esc(a.order_code)}</b></td>
+              <td>${esc(a.plan_name)} (${esc(a.billing_cycle)})</td>
+              <td>₹${Number(a.amount_inr || 0).toLocaleString('en-IN')}</td>
+              <td>${a.provider === 'youpi_pg' ? 'YouPI-PG' : 'Direct UPI'}</td>
+              <td>${esc(a.utr || '—')}</td>
+              <td>${statusBadge(a.status)}</td>
+              <td>${a.status === 'initiated' && a.provider === 'direct_upi' ? `<button type="button" class="btn sm primary" onclick="OwnerApp.resumeAttempt('${esc(a.id)}')">Enter UTR</button>` : a.status === 'initiated' && a.youpi_checkout_url ? `<a class="btn sm" href="${esc(a.youpi_checkout_url)}" target="_blank" rel="noopener noreferrer">Open Checkout</a>` : esc(a.admin_note || (a.status === 'pending_verification' ? 'Awaiting bank check' : '—'))}</td>
+            </tr>`).join('') : `<tr><td colspan="8" class="empty">No payment attempts yet.</td></tr>`}
+          </tbody>
+        </table></div>
+      </section>
+    `;
+  }
+
+  async function startUpiCheckout(planId) {
+    if (!activeClinic) return;
+    try {
+      // Try YouPI-PG Edge Function first if enabled by Super Admin
+      if (paymentSettings?.youpi_enabled) {
+        const cfg = window.CLINICOS_SUPABASE_CONFIG || {};
+        const { data: sessData } = await sb.auth.getSession();
+        const token = sessData?.session?.access_token;
+        const res = await fetch(`${cfg.SUPABASE_URL}/functions/v1/youpi-create-session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: cfg.SUPABASE_ANON_KEY },
+          body: JSON.stringify({ clinicId: activeClinic.id, planId, billingCycle })
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.attempt) {
+          activeAttempt = body.attempt;
+          toast('YouPI-PG checkout ready!', 'ok');
+          await loadClinicData();
+          return;
+        }
+        if (body.code !== 'YOUPI_NOT_CONFIGURED' && res.status !== 404) {
+          toast(body.error || 'YouPI-PG error — trying Direct UPI QR…', 'err');
+        }
+      }
+      const { data, error } = await sb.rpc('create_direct_upi_payment_attempt', {
+        p_clinic_id: activeClinic.id,
+        p_plan_id: planId,
+        p_billing_cycle: billingCycle
+      });
+      if (error) { toast(error.message, 'err'); return; }
+      activeAttempt = data;
+      toast('Scan QR or pay via UPI ID, then submit your UTR.', 'ok');
+      await loadClinicData();
+    } catch (err) {
+      toast(err.message || 'Could not start UPI payment.', 'err');
+    }
+  }
+
+  function resumeAttempt(id) {
+    const a = paymentAttempts.find(x => x.id === id);
+    if (!a) return;
+    activeAttempt = { ...a, upi_id: paymentSettings?.upi_id || '', payee_name: paymentSettings?.payee_name || 'ClinicOS' };
+    renderDashboard();
+  }
+
+  async function submitUpiUtr(attemptId) {
+    const utr = ($('payUtrInput')?.value || '').trim();
+    const note = ($('payUtrNote')?.value || '').trim();
+    if (!utr) { toast('Enter your UTR / bank reference number.', 'err'); return; }
+    const btn = $('payUtrBtn'); if (btn) btn.disabled = true;
+    const { error } = await sb.rpc('submit_upi_utr', { p_attempt_id: attemptId, p_utr: utr, p_payer_note: note });
+    if (btn) btn.disabled = false;
+    if (error) { toast(error.message, 'err'); return; }
+    activeAttempt = null;
+    toast('UTR submitted! Pending bank verification.', 'ok');
+    await loadClinicData();
+  }
+
+  function copyText(val, label) {
+    if (navigator.clipboard) navigator.clipboard.writeText(val).then(() => toast(`${label} copied!`, 'ok'));
+    else prompt(`Copy ${label}:`, val);
+  }
+
   async function init() {
     const cfg = window.CLINICOS_SUPABASE_CONFIG || {};
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) { $('app').innerHTML = `<section class="panel"><div class="msg-err">Supabase not configured.</div></section>`; return; }
@@ -1318,6 +1531,7 @@ svg.chart{width:100%;height:auto;display:block}
   window.OwnerApp = {
     setTab: t => { tab = t; renderDashboard(); },
     setPeriod: p => { period = p; renderDashboard(); },
+    setBillingCycle: c => { billingCycle = c; renderDashboard(); },
     setPermMode: m => { permMode = m; renderDashboard(); },
     setPermRole: r => { permRole = r; renderDashboard(); },
     setPermMember: id => { permMemberId = id; renderDashboard(); },
@@ -1327,6 +1541,7 @@ svg.chart{width:100%;height:auto;display:block}
     resetRoleDefault: () => { const set = new Set(DEFAULT_ROLE_PAGES[permRole] || []); document.querySelectorAll('#app input[data-page]').forEach(el => { if (el.disabled) return; const on = set.has(el.dataset.page); el.checked = on; el.closest('.chip')?.classList.toggle('on', on); }); toast(`Loaded ${ROLE_LABELS[permRole]} defaults.`); },
     switchClinic: id => loadOwnerClinics(id),
     refresh: () => loadClinicData(),
+    startUpiCheckout, resumeAttempt, submitUpiUtr, copyText, clearActiveAttempt: () => { activeAttempt = null; renderDashboard(); },
     exportHealthCsv, saveProfile, createInvite, copyInvite, revokeInvite, updateRole, toggleActive,
     saveRolePerms, saveMemberPerms, clearMemberOverride, downloadBackup, saveConsent, exportPatient, erasePatient,
     signOut: async () => { detachRealtime(); if (sb) await sb.auth.signOut(); session = null; renderAuth(''); }

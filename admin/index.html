@@ -134,8 +134,9 @@ svg.chart{width:100%;height:auto;display:block}
 
   let sb = null, session = null;
   let clinics = [], plans = [], invoices = [], metrics = null;
+  let paymentSettings = null, paymentAttempts = [], payFilter = 'pending_verification', paymentsReady = true;
   let dashboardsReady = true;
-  let tab = 'dashboard'; // dashboard | clinics | invoices | plans | setup
+  let tab = 'dashboard'; // dashboard | clinics | upi | invoices | plans | setup
   let periodDays = 30, search = '', filter = 'all';
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -213,11 +214,13 @@ svg.chart{width:100%;height:auto;display:block}
       if (admErr) { renderAccessDenied('Migration needed? ' + admErr.message); return; }
       if (!isAdm) { renderAccessDenied(''); return; }
 
-      const [cRes, pRes, mRes, iRes] = await Promise.all([
+      const [cRes, pRes, mRes, iRes, psRes, paRes] = await Promise.all([
         sb.rpc('admin_list_clinics'),
         sb.from('plans').select('*').order('sort_order', { ascending: true }),
         sb.rpc('admin_saas_metrics', { p_days: periodDays }),
-        sb.rpc('admin_list_invoices', { p_limit: 200 })
+        sb.rpc('admin_list_invoices', { p_limit: 200 }),
+        sb.rpc('admin_get_payment_settings'),
+        sb.rpc('admin_list_payment_attempts', { p_status: 'all', p_limit: 200 })
       ]);
       if (cRes.error) throw cRes.error;
       if (pRes.error) throw pRes.error;
@@ -232,6 +235,15 @@ svg.chart{width:100%;height:auto;display:block}
         metrics = buildFallbackMetrics();
       }
       invoices = (!iRes.error && Array.isArray(iRes.data)) ? iRes.data : [];
+      if (!psRes.error && !paRes.error) {
+        paymentsReady = true;
+        paymentSettings = psRes.data || { upi_id: '', payee_name: 'ClinicOS', instructions: '', youpi_enabled: false, annual_multiplier: 10 };
+        paymentAttempts = Array.isArray(paRes.data) ? paRes.data : [];
+      } else {
+        paymentsReady = false;
+        paymentSettings = { upi_id: '', payee_name: 'ClinicOS', instructions: '', youpi_enabled: false, annual_multiplier: 10 };
+        paymentAttempts = [];
+      }
       renderDashboard();
     } catch (err) {
       $('app').innerHTML = `<section class="panel"><div class="msg-err">${esc(err.message || String(err))}</div><button class="btn" onclick="AdminApp.refresh()">Retry</button></section>`;
@@ -310,6 +322,7 @@ svg.chart{width:100%;height:auto;display:block}
         <div class="tabs" style="margin:0">
           <button type="button" class="${tab === 'dashboard' ? 'active' : ''}" onclick="AdminApp.setTab('dashboard')">Business Dashboard</button>
           <button type="button" class="${tab === 'clinics' ? 'active' : ''}" onclick="AdminApp.setTab('clinics')">Clinics (${clinics.length})</button>
+          <button type="button" class="${tab === 'upi' ? 'active' : ''}" onclick="AdminApp.setTab('upi')">UPI Payments${(() => { const n = paymentAttempts.filter(x => x.status === 'pending_verification' || x.status === 'under_investigation').length; return n ? ` (${n} pending)` : ''; })()}</button>
           <button type="button" class="${tab === 'invoices' ? 'active' : ''}" onclick="AdminApp.setTab('invoices')">Invoices (${invoices.length})</button>
           <button type="button" class="${tab === 'plans' ? 'active' : ''}" onclick="AdminApp.setTab('plans')">Plans (Starter / Growth / Pro)</button>
           <button type="button" class="${tab === 'setup' ? 'active' : ''}" onclick="AdminApp.setTab('setup')">Admin SQL</button>
@@ -320,7 +333,7 @@ svg.chart{width:100%;height:auto;display:block}
         </div>
       </div>
 
-      ${tab === 'dashboard' ? renderBusinessTab() : tab === 'clinics' ? renderClinicsTab() : tab === 'invoices' ? renderInvoicesTab() : tab === 'plans' ? renderPlansTab() : renderSetupTab()}
+      ${tab === 'dashboard' ? renderBusinessTab() : tab === 'clinics' ? renderClinicsTab() : tab === 'upi' ? renderUpiTab() : tab === 'invoices' ? renderInvoicesTab() : tab === 'plans' ? renderPlansTab() : renderSetupTab()}
     `;
   }
 
@@ -638,6 +651,125 @@ svg.chart{width:100%;height:auto;display:block}
     toast('CSV exported!', 'ok');
   }
 
+  function renderUpiTab() {
+    if (!paymentsReady) {
+      return `<section class="panel"><h2>UPI Payments &amp; YouPI-PG</h2><div class="msg-err">Run <code>supabase/migration_payments.sql</code> in Supabase SQL Editor first to enable UPI billing and YouPI-PG review queue.</div></section>`;
+    }
+    const cfg = paymentSettings || {};
+    const list = paymentAttempts.filter(a => payFilter === 'all' || a.status === payFilter);
+    const pendingCnt = paymentAttempts.filter(a => a.status === 'pending_verification').length;
+    const invCnt = paymentAttempts.filter(a => a.status === 'under_investigation').length;
+    const verifiedCnt = paymentAttempts.filter(a => a.status === 'verified').length;
+    const stPill = st => {
+      if (st === 'verified') return `<span class="pill" style="background:#e8f6ef;color:#16845d">Verified</span>`;
+      if (st === 'pending_verification') return `<span class="pill" style="background:#fff5e5;color:#b46b0e">Pending Check</span>`;
+      if (st === 'under_investigation') return `<span class="pill" style="background:#e8f0ff;color:#2f6fe4">Investigating</span>`;
+      if (st === 'rejected') return `<span class="pill" style="background:#fff0f1;color:#c43d4d">Rejected</span>`;
+      return `<span class="pill">${esc(st)}</span>`;
+    };
+    return `
+      <div class="metrics">
+        <div class="metric"><label>Pending Verification</label><b>${pendingCnt}</b><small>Verify in bank statement</small></div>
+        <div class="metric"><label>Under Investigation</label><b>${invCnt}</b><small>Flagged / mismatch</small></div>
+        <div class="metric"><label>Verified Payments</label><b>${verifiedCnt}</b><small>Auto-invoiced &amp; active</small></div>
+        <div class="metric"><label>Gateway Mode</label><b style="font-size:18px">${cfg.youpi_enabled ? 'YouPI-PG + QR' : cfg.upi_id ? 'Direct UPI QR' : 'Not Set'}</b><small>MANUAL_UPI safe review</small></div>
+      </div>
+
+      <section class="panel">
+        <div class="row"><div><h2>Gateway Settings (Direct UPI &amp; YouPI-PG)</h2><div class="small">Set your receiving UPI ID for instant QR payments, and toggle YouPI-PG once hosted + Edge Functions deployed.</div></div></div>
+        <div class="form" style="margin-top:12px">
+          <div class="field"><label>Receiving UPI ID (for Direct UPI QR)</label><input id="pgUpiId" placeholder="e.g. clinicos@okaxis" value="${esc(cfg.upi_id || '')}"></div>
+          <div class="field"><label>Payee Display Name</label><input id="pgPayee" placeholder="ClinicOS" value="${esc(cfg.payee_name || 'ClinicOS')}"></div>
+          <div class="field"><label>Annual Billing Multiplier (months charged for 1 year)</label><input id="pgMult" type="number" min="1" max="12" value="${Number(cfg.annual_multiplier || 10)}"></div>
+          <div class="field"><label>YouPI-PG Hosted Checkout</label><select id="pgYoupi"><option value="false" ${!cfg.youpi_enabled ? 'selected' : ''}>Off (Use Direct UPI QR only)</option><option value="true" ${cfg.youpi_enabled ? 'selected' : ''}>On (Try YouPI-PG Edge Function first)</option></select></div>
+          <div class="field wide"><label>Instructions shown to clinic owners</label><input id="pgInst" value="${esc(cfg.instructions || '')}"></div>
+        </div>
+        <div class="actions" style="margin-top:12px"><button type="button" class="btn primary" id="pgSaveBtn" onclick="AdminApp.savePaymentSettings()">Save Payment Settings</button></div>
+        <div class="small" style="margin-top:8px">Webhook endpoint (for YouPI-PG Admin): <code>${esc((window.CLINICOS_SUPABASE_CONFIG?.SUPABASE_URL || '').replace(/\/+$/, '') + '/functions/v1/youpi-webhook')}</code></div>
+      </section>
+
+      <section class="panel">
+        <div class="row">
+          <div><h2>Subscription UPI Review Queue</h2><div class="small">Check the UTR on your actual bank statement before approving.</div></div>
+          <div class="tabs" style="margin:0">
+            ${[['pending_verification','Pending'],['under_investigation','Investigating'],['verified','Verified'],['rejected','Rejected'],['all','All']].map(([k,l]) => `<button type="button" class="btn sm ${payFilter === k ? 'active' : ''}" onclick="AdminApp.setPayFilter('${k}')">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:12px"><table>
+          <thead><tr><th>Date</th><th>Clinic</th><th>Order</th><th>Plan</th><th>Amount</th><th>Provider / Event</th><th>UTR</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(a => `<tr>
+              <td>${esc(String(a.created_at || '').slice(0, 10))}</td>
+              <td><b>${esc(a.clinic_name)}</b><div class="small">${esc(a.owner_email || a.clinic_city || '')}</div></td>
+              <td><code>${esc(a.order_code)}</code></td>
+              <td>${esc(a.plan_name)} (${esc(a.billing_cycle)})</td>
+              <td><b>₹${Number(a.amount_inr || 0).toLocaleString('en-IN')}</b></td>
+              <td>${a.provider === 'youpi_pg' ? 'YouPI-PG' : 'Direct UPI'}${a.youpi_event ? `<div class="small">${esc(a.youpi_event)}</div>` : ''}</td>
+              <td>${a.utr ? `<code>${esc(a.utr)}</code> <button type="button" class="btn sm" onclick="AdminApp.copyUtr('${esc(a.utr)}')">Copy</button>` : '—'}</td>
+              <td>${stPill(a.status)}</td>
+              <td>${['verified','rejected'].includes(a.status) ? `<span class="small">${esc(a.admin_note || a.bank_evidence || 'Done')}</span>` : `<button type="button" class="btn sm primary" onclick="AdminApp.openReviewPaymentModal('${esc(a.id)}')">Review</button>`}</td>
+            </tr>`).join('') : `<tr><td colspan="9" class="empty">No payment attempts in this filter.</td></tr>`}
+          </tbody>
+        </table></div>
+      </section>
+    `;
+  }
+
+  async function savePaymentSettings() {
+    const btn = $('pgSaveBtn'); if (btn) btn.disabled = true;
+    const { data, error } = await sb.rpc('admin_update_payment_settings', {
+      p_upi_id: $('pgUpiId').value.trim(),
+      p_payee_name: $('pgPayee').value.trim(),
+      p_instructions: $('pgInst').value.trim(),
+      p_youpi_enabled: $('pgYoupi').value === 'true',
+      p_annual_multiplier: Number($('pgMult').value || 10)
+    });
+    if (btn) btn.disabled = false;
+    if (error) { toast(error.message, 'err'); return; }
+    paymentSettings = data;
+    toast('Payment settings saved!', 'ok');
+    renderDashboard();
+  }
+
+  function openReviewPaymentModal(attemptId) {
+    const a = paymentAttempts.find(x => x.id === attemptId);
+    if (!a) return;
+    $('modalRoot').innerHTML = `<div class="overlay" onclick="if(event.target===this)AdminApp.closeModal()"><div class="modal" style="max-width:560px">
+      <div class="row"><h2>Review Payment · ${esc(a.order_code)}</h2><button type="button" class="btn sm" onclick="AdminApp.closeModal()">Close</button></div>
+      <div class="notice" style="margin:12px 0">
+        <b>${esc(a.clinic_name)}</b> (${esc(a.owner_email || '')})<br>
+        Plan: <b>${esc(a.plan_name)} (${esc(a.billing_cycle)})</b> · Amount: <b>₹${Number(a.amount_inr || 0).toLocaleString('en-IN')}</b> · Period: <b>${a.period_days} days</b><br>
+        UTR submitted: <b>${esc(a.utr || 'None submitted yet')}</b> · Payer note: ${esc(a.payer_note || '—')}
+      </div>
+      <div class="form">
+        <div class="field wide"><label>Bank Statement Evidence / Ref (optional)</label><input id="revEvidence" value="${esc(a.bank_evidence || '')}" placeholder="e.g. HDFC stmt 28-Dec Cr ₹2499 ref 4363..."></div>
+        <div class="field wide"><label>Admin Note / Rejection Reason (required if rejecting)</label><textarea id="revNote" placeholder="Visible to clinic owner if rejected">${esc(a.admin_note || '')}</textarea></div>
+      </div>
+      <div class="actions" style="justify-content:flex-end;margin-top:16px">
+        <button type="button" class="btn" onclick="AdminApp.submitPaymentReview('${esc(a.id)}','under_investigation')">Mark Investigating</button>
+        <button type="button" class="btn danger" onclick="AdminApp.submitPaymentReview('${esc(a.id)}','rejected')">Reject</button>
+        <button type="button" class="btn primary" onclick="AdminApp.submitPaymentReview('${esc(a.id)}','verified')">Approve &amp; Activate Plan</button>
+      </div>
+    </div></div>`;
+  }
+
+  async function submitPaymentReview(attemptId, decision) {
+    const evidence = ($('revEvidence')?.value || '').trim();
+    const note = ($('revNote')?.value || '').trim();
+    if (decision === 'rejected' && !note) { toast('Enter a rejection reason.', 'err'); return; }
+    if (decision === 'verified' && !confirm('Confirm you verified this exact amount & UTR in your bank statement? This will activate the clinic plan and create a PAID invoice.')) return;
+    const { error } = await sb.rpc('admin_review_payment_attempt', {
+      p_attempt_id: attemptId,
+      p_decision: decision,
+      p_bank_evidence: evidence,
+      p_admin_note: note
+    });
+    if (error) { toast(error.message, 'err'); return; }
+    closeModal();
+    toast(decision === 'verified' ? 'Plan activated & invoice recorded!' : `Marked as ${decision}.`, 'ok');
+    await loadConsole();
+  }
+
   async function init() {
     const cfg = window.CLINICOS_SUPABASE_CONFIG || {};
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) { $('app').innerHTML = `<section class="panel"><div class="msg-err">Supabase not configured.</div></section>`; return; }
@@ -652,9 +784,12 @@ svg.chart{width:100%;height:auto;display:block}
     setPeriod: d => { periodDays = d; loadConsole(); },
     setSearch: v => { search = v; renderDashboard(); },
     setFilter: f => { filter = f; renderDashboard(); },
+    setPayFilter: f => { payFilter = f; renderDashboard(); },
     refresh: loadConsole,
     openClinicModal, onPlanSelectChange, toggleAllModalChips, saveClinicEntitlement,
     openPlanModal, savePlan, openInvoiceModal, saveInvoice, setInvoiceStatus, exportClinicsCsv,
+    savePaymentSettings, openReviewPaymentModal, submitPaymentReview,
+    copyUtr: v => { if (navigator.clipboard) navigator.clipboard.writeText(v).then(() => toast('UTR copied!', 'ok')); else prompt('Copy UTR:', v); },
     onInvoicePlanChange: id => { const p = plans.find(x => x.id === id); if (p && $('invAmt')) $('invAmt').value = p.price_inr; },
     closeModal, signOut: async () => { if (sb) await sb.auth.signOut(); session = null; renderAuth(''); },
     copySql: () => { if (navigator.clipboard) navigator.clipboard.writeText(bootstrapSql(session?.user?.email || '')).then(() => toast('SQL copied!', 'ok')); }
