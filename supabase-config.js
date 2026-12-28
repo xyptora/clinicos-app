@@ -24,7 +24,7 @@ window.CLINICOS_SUPABASE_CONFIG = {
   // Public landing page & WhatsApp "Book Demo" config
   // Enter your WhatsApp number with country code and NO '+' or spaces (e.g. '919876543210')
   BRAND_NAME: 'ClinicOS',
-  WHATSAPP_NUMBER: '',
+  WHATSAPP_NUMBER: '919667877732',
   WHATSAPP_DEFAULT_TEXT: 'Hi! I would like to book a free live demo of ClinicOS for my clinic.',
   SUPPORT_EMAIL: ''
 };
