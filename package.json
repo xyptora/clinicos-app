@@ -1,0 +1,17 @@
+{
+  "name": "clinicos-supabase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ClinicOS clinic operations dashboard with Supabase Auth, RBAC, PostgreSQL RLS, offline queue, and real-time multi-user sync.",
+  "scripts": {
+    "dev": "python3 -m http.server 8080",
+    "start": "npx --yes serve -l 8080 .",
+    "check:js": "node --check supabase-config.js && node --check supabase-sync.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

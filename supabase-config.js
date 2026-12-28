@@ -1,0 +1,22 @@
+/*
+ * ClinicOS — Supabase Connection Configuration
+ *
+ * Paste your project's URL and Publishable (anon) Key from:
+ *   Supabase Dashboard -> Project Settings -> API
+ *
+ * NEVER put your service_role / secret key in this file!
+ * Security is enforced on the database side via Row-Level Security (supabase/schema.sql).
+ *
+ * Tip: You can also enter these credentials directly inside the app via
+ *      "Connect Supabase" (stored in browser localStorage) without editing this file.
+ */
+window.CLINICOS_SUPABASE_CONFIG = {
+  SUPABASE_URL: 'https://vabgvxlvnaswlvsytesk.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_jzxocW7r5NJFKNLKq5MZdg_36RR3Mi2',
+  // Set true to require Supabase sign-in before accessing records when configured
+  REQUIRE_AUTH_WHEN_CONFIGURED: true,
+  // Enable live Postgres Changes subscriptions across all connected devices
+  ENABLE_REALTIME: true,
+  // Milliseconds to batch rapid edits before pushing to Supabase
+  SYNC_DEBOUNCE_MS: 250
+};
