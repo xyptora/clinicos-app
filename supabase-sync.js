@@ -440,7 +440,7 @@
         </div>
         <div id="sbAuthPassWrap" class="sb-field" style="display:${defaultTab === 'magic' ? 'none' : 'block'}">
           <label>Password</label>
-          <input id="sbAuthPass" type="password" placeholder="At least 6 characters" autocomplete="${defaultTab === 'signup' ? 'new-password' : 'current-password'}">
+          <input id="sbAuthPass" type="password" placeholder="${defaultTab === 'signup' ? 'Min 6 chars: A-Z, a-z, 0-9, symbol' : 'Enter your password'}" autocomplete="${defaultTab === 'signup' ? 'new-password' : 'current-password'}">
         </div>
         <div class="sb-actions">
           <button type="submit" class="btn primary" id="sbAuthSubmit">${defaultTab === 'signup' ? 'Create Account' : defaultTab === 'magic' ? 'Send Magic Link' : 'Sign In'}</button>
@@ -1579,10 +1579,246 @@
             <div style="max-height:260px;overflow:auto">${auditHtml}</div>
           </section>
         </div>
+
+        <section class="panel" style="border-top:4px solid #0c8a83">
+          <div class="row">
+            <div>
+              <h2>Privacy, Consent &amp; DPDP Safeguards</h2>
+              <div class="small">Technical tools to support India's DPDP Act, 2023 &amp; Rules, 2025. Review retention &amp; legal requirements with a qualified advisor before storing real patient data.</div>
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;cursor:pointer">
+              <input type="checkbox" style="width:auto;min-height:auto" ${isIdleLockEnabled() ? 'checked' : ''} onchange="window.ClinicOSCloud.setIdleLockEnabled(this.checked)">
+              <span>Auto sign-out after 30 min idle</span>
+            </label>
+          </div>
+          <div class="grid" style="margin-top:14px">
+            <div>
+              <h3 style="font-size:14px;margin:0 0 10px">Record patient consent / withdrawal</h3>
+              <div class="form">
+                <div class="field"><label>Patient</label>
+                  <select id="dpdpPatientSelect">${buildPatientOptions()}</select>
+                </div>
+                <div class="field"><label>Purpose</label>
+                  <select id="dpdpConsentPurpose">
+                    <option>Digital health records &amp; care</option>
+                    <option>Appointment reminders (SMS/WhatsApp/Email)</option>
+                    <option>Follow-up communication</option>
+                    <option>Health updates &amp; campaigns</option>
+                  </select>
+                </div>
+                <div class="field"><label>Status</label>
+                  <select id="dpdpConsentStatus">
+                    <option value="Granted">Granted</option>
+                    <option value="Withdrawn">Withdrawn</option>
+                  </select>
+                </div>
+                <div class="field"><label>Notice / notes</label>
+                  <input id="dpdpConsentNote" placeholder="e.g. Verbal + signed notice v1">
+                </div>
+                <div class="wide actions">
+                  <button type="button" class="btn primary" onclick="window.ClinicOSCloud.recordPatientConsent()">Save Consent Entry</button>
+                  <button type="button" class="btn" onclick="window.ClinicOSCloud.exportPatientData()">Export Patient JSON</button>
+                  ${activeRole === 'owner' ? `<button type="button" class="btn danger" onclick="window.ClinicOSCloud.erasePatientPersonalData()">Erase Patient Data</button>` : ''}
+                </div>
+              </div>
+              <p class="small" style="margin-top:8px">Tip: Check applicable clinical record &amp; tax retention mandates before erasing medical or billing records.</p>
+            </div>
+            <div>
+              <h3 style="font-size:14px;margin:0 0 10px">Production launch checklist (Supabase)</h3>
+              <div class="sb-audit-item"><div><b>1. Custom SMTP</b> — Replace 2/hr built-in sender (Resend, Brevo, Zoho, etc.)</div><a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/auth/smtp" target="_blank" rel="noopener">Open</a></div>
+              <div class="sb-audit-item"><div><b>2. Confirm email</b> — Turn back ON once custom SMTP test succeeds</div><a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/auth/providers" target="_blank" rel="noopener">Open</a></div>
+              <div class="sb-audit-item"><div><b>3. Daily backups</b> — Enable on Pro plan (7-day automated retention)</div><a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/database/backups/scheduled" target="_blank" rel="noopener">Open</a></div>
+              <div class="sb-audit-item"><div><b>4. URL config</b> — Keep Site URL as <code>https://xyptora.github.io/clinicos-app/</code></div><a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/auth/url-configuration" target="_blank" rel="noopener">Open</a></div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <h3 style="font-size:13px;margin:0 0 6px">Consent log (${(window.ClinicOS?.getDb?.()?.consents || []).length})</h3>
+            ${buildConsentTableHtml()}
+          </div>
+        </section>
       ` : ''}
     `;
 
     container.prepend(mount);
+  }
+
+  // ---------------------------------------------------------------------------
+  // DPDP / PRIVACY SAFEGUARDS: CONSENT LOG, EXPORT, ERASURE & IDLE AUTO-LOCK
+  // ---------------------------------------------------------------------------
+
+  const IDLE_LOCK_KEY = 'clinicos_sb_idle_lock_v1';
+  const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+  let lastActivityAt = Date.now();
+  let idleCheckTimer = null;
+
+  function isIdleLockEnabled() {
+    try { return localStorage.getItem(IDLE_LOCK_KEY) !== 'off'; } catch (_) { return true; }
+  }
+
+  function setIdleLockEnabled(enabled) {
+    try { localStorage.setItem(IDLE_LOCK_KEY, enabled ? 'on' : 'off'); } catch (_) {}
+    toast(enabled ? 'Idle auto sign-out enabled (30 min).' : 'Idle auto sign-out disabled.');
+  }
+
+  function startIdleMonitor() {
+    const touch = () => { lastActivityAt = Date.now(); };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev =>
+      window.addEventListener(ev, touch, { passive: true })
+    );
+    clearInterval(idleCheckTimer);
+    idleCheckTimer = setInterval(() => {
+      if (!session || demoMode || !isIdleLockEnabled()) return;
+      if (Date.now() - lastActivityAt > IDLE_TIMEOUT_MS) {
+        lastActivityAt = Date.now();
+        toast('Signed out after 30 minutes of inactivity for patient privacy.');
+        signOut();
+      }
+    }, 60 * 1000);
+  }
+
+  function buildPatientOptions() {
+    const pts = window.ClinicOS?.getDb?.()?.patients || [];
+    if (!pts.length) return '<option value="">No patients yet</option>';
+    return pts.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.phone ? ' · ' + esc(p.phone) : ''}</option>`).join('');
+  }
+
+  function buildConsentTableHtml() {
+    const list = (window.ClinicOS?.getDb?.()?.consents || []).slice().reverse().slice(0, 10);
+    if (!list.length) return '<div class="small muted">No consent records yet. Use the form above to capture patient consent or withdrawal.</div>';
+    return `<div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Patient</th><th>Purpose</th><th>Status</th><th>Recorded by</th></tr></thead>
+      <tbody>${list.map(x => `<tr>
+        <td>${esc((x.recordedAt || '').slice(0, 16).replace('T', ' '))}</td>
+        <td><b>${esc(x.patient || '')}</b></td>
+        <td>${esc(x.purpose || '')}</td>
+        <td><span class="status ${x.status === 'Granted' ? 'active' : 'cancelled'}">${esc(x.status || '')}</span></td>
+        <td>${esc(x.recordedBy || '')}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  async function recordPatientConsent() {
+    const db = window.ClinicOS?.getDb?.();
+    const pid = document.getElementById('dpdpPatientSelect')?.value;
+    const p = (db?.patients || []).find(x => String(x.id) === String(pid));
+    if (!p) { toast('Select a patient first.', 'error'); return; }
+    const purpose = document.getElementById('dpdpConsentPurpose')?.value || '';
+    const status = document.getElementById('dpdpConsentStatus')?.value || 'Granted';
+    const note = (document.getElementById('dpdpConsentNote')?.value || '').trim();
+    if (!Array.isArray(db.consents)) db.consents = [];
+    db.consents.push({
+      id: Date.now() + Math.floor(Math.random() * 10000),
+      patientId: p.id,
+      patient: p.name,
+      purpose,
+      status,
+      note,
+      recordedAt: new Date().toISOString(),
+      recordedBy: activeMember?.full_name || session?.user?.email || ''
+    });
+    window.ClinicOS.save();
+    toast(`Consent "${status}" saved for ${p.name}.`, 'ok');
+  }
+
+  function exportPatientData() {
+    const db = window.ClinicOS?.getDb?.();
+    const pid = document.getElementById('dpdpPatientSelect')?.value;
+    const p = (db?.patients || []).find(x => String(x.id) === String(pid));
+    if (!p) { toast('Select a patient first.', 'error'); return; }
+    const matches = arr => (Array.isArray(arr) ? arr : []).filter(x =>
+      String(x.patientId) === String(p.id) || (p.name && x.patient === p.name)
+    );
+    const bundle = {
+      exportedAt: new Date().toISOString(),
+      clinic: activeClinic?.name || db.profile?.clinic || 'ClinicOS',
+      patient: p,
+      appointments: matches(db.appointments),
+      clinicalRecords: matches(db.clinicalRecords),
+      prescriptions: matches(db.prescriptions),
+      documents: matches(db.documents),
+      bills: matches(db.bills),
+      contactLogs: matches(db.contactLogs),
+      waitlist: matches(db.waitlist),
+      queue: matches(db.queue),
+      consents: matches(db.consents)
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `patient-data-${String(p.name || p.id).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (sb && activeClinic && session?.user?.id) {
+      sb.from('audit_logs').insert({
+        clinic_id: activeClinic.id,
+        actor_id: session.user.id,
+        actor_name: activeMember?.full_name || session.user.email || '',
+        actor_role: activeRole || '',
+        action: 'privacy.patient_export',
+        summary: `Exported personal data bundle for patient ID ${p.id}`
+      }).then(() => loadTeamAndAudit());
+    }
+    toast(`Exported data bundle for ${p.name}.`, 'ok');
+  }
+
+  async function erasePatientPersonalData() {
+    if (activeRole !== 'owner') {
+      toast('Only the clinic owner can permanently erase patient data.', 'error');
+      return;
+    }
+    const db = window.ClinicOS?.getDb?.();
+    const pid = document.getElementById('dpdpPatientSelect')?.value;
+    const p = (db?.patients || []).find(x => String(x.id) === String(pid));
+    if (!p) { toast('Select a patient first.', 'error'); return; }
+    const typed = prompt(
+      `PERMANENT ERASURE (DPDP request)\n\nThis removes ${p.name} and linked records (appointments, clinical notes, prescriptions, documents, contact logs, waitlist, queue, consents) from Supabase.\n\nBilling records are anonymized to preserve accounting integrity.\n\nType ERASE to confirm:`
+    );
+    if (typed !== 'ERASE') return;
+
+    const matchPatient = x => String(x.patientId) === String(p.id) || (p.name && x.patient === p.name);
+    const deleteCols = ['appointments', 'clinicalRecords', 'prescriptions', 'documents', 'contactLogs', 'waitlist', 'queue', 'consents'];
+    const idsToHardDelete = [{ collection: 'patients', record_id: String(p.id) }];
+
+    for (const col of deleteCols) {
+      const arr = Array.isArray(db[col]) ? db[col] : [];
+      arr.filter(matchPatient).forEach(item => {
+        const rid = getRecordId(col, item);
+        if (rid) idsToHardDelete.push({ collection: col, record_id: rid });
+      });
+      db[col] = arr.filter(x => !matchPatient(x));
+    }
+    db.patients = (db.patients || []).filter(x => String(x.id) !== String(p.id));
+
+    // Anonymize billing records instead of deleting (supports accounting/tax retention)
+    (db.bills || []).forEach(b => {
+      if (matchPatient(b)) {
+        b.patient = '[Erased Patient]';
+        b.patientId = null;
+      }
+    });
+
+    if (sb && activeClinic) {
+      for (const target of idsToHardDelete) {
+        await sb.from('clinic_records')
+          .delete()
+          .eq('clinic_id', activeClinic.id)
+          .eq('collection', target.collection)
+          .eq('record_id', target.record_id);
+        if (snapRecords[target.collection]) snapRecords[target.collection].delete(target.record_id);
+      }
+      await sb.from('audit_logs').insert({
+        clinic_id: activeClinic.id,
+        actor_id: session.user.id,
+        actor_name: activeMember?.full_name || session.user.email || '',
+        actor_role: activeRole || '',
+        action: 'privacy.patient_erased',
+        summary: `Permanently erased ${idsToHardDelete.length} records for patient ID ${p.id} (bills anonymized)`
+      });
+    }
+
+    window.ClinicOS.save();
+    await loadTeamAndAudit();
+    toast(`Erased ${idsToHardDelete.length} personal records for patient ID ${p.id}.`, 'ok');
   }
 
   // Called by ClinicOS after every render()
@@ -1634,6 +1870,10 @@
     copyInviteInfo,
     migrateFromLocalStorage,
     bulkMigrateDb,
+    recordPatientConsent,
+    exportPatientData,
+    erasePatientPersonalData,
+    setIdleLockEnabled,
     getState: () => ({
       configured: isConfigured(),
       demoMode,
@@ -1652,10 +1892,12 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       observeModalClose();
+      startIdleMonitor();
       init();
     });
   } else {
     observeModalClose();
+    startIdleMonitor();
     init();
   }
 })();
