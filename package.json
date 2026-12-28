@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "python3 -m http.server 8080",
     "start": "npx --yes serve -l 8080 .",
-    "check:js": "node --check supabase-config.js && node --check supabase-sync.js"
+    "check:js": "node --check supabase-config.js && node --check supabase-sync.js && node --check sw.js && node --check pwa-install.js",
+    "build:admin": "bash scripts/build-admin-dist.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0"

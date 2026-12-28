@@ -412,6 +412,7 @@
     }
 
     const showQuickSignOut = !!session && !demoMode && activeClinic && !canAccessPage('Settings');
+    const showPwaInstall = !!(window.ClinicOSPWA && !window.ClinicOSPWA.isStandalone() && (window.ClinicOSPWA.isInstallable() || /iphone|ipad|ipod/i.test(window.navigator.userAgent || '')));
     bar.innerHTML = `
       ${clinicSwitcher}
       ${roleBadge}
@@ -419,6 +420,7 @@
         <i class="${dotClass}"></i>
         <span class="sb-label-txt">${esc(statusLabel)}</span>
       </button>
+      <button type="button" class="sb-pill" data-pwa-install data-pwa-auto="true" style="${showPwaInstall ? '' : 'display:none;'}border-color:#d4cdf0;color:#4e40c4" title="Install ClinicOS app">Install App</button>
       ${showQuickSignOut ? `<button type="button" class="sb-pill sb-signout" onclick="window.ClinicOSCloud.signOut()" title="Sign out">Sign out</button>` : ''}
     `;
   }
@@ -1706,7 +1708,7 @@
           </div>
           <div class="actions">
             ${clinicEntitlement ? `<span class="pill" style="background:${clinicEntitlement.status === 'suspended' ? '#ffedf0' : '#f0edff'};color:${clinicEntitlement.status === 'suspended' ? '#b42339' : '#5944d6'}">${esc(clinicEntitlement.plan_name || clinicEntitlement.plan_id)} · ${esc(clinicEntitlement.status)} · ${clinicEntitlement.active_staff || members.filter(m => m.active).length}/${clinicEntitlement.max_staff || '∞'} staff</span>` : ''}
-            ${isOwner() ? `<a href="./owner.html" class="btn teal" style="text-decoration:none">Open Owner Panel</a>` : ''}
+            ${isOwner() ? `<a href="${/\/app(\/|$)/.test(window.location.pathname) ? '../owner/' : './owner/'}" class="btn teal" style="text-decoration:none">Open Owner Panel</a>` : ''}
             <button type="button" class="btn primary" onclick="window.ClinicOSCloud.forceSyncNow()">Sync Now</button>
             <button type="button" class="btn" onclick="window.ClinicOSCloud.openClinicOnboardingModal()">+ New Clinic</button>
             <button type="button" class="btn" onclick="window.ClinicOSCloud.openConnectionModal()">Connection</button>

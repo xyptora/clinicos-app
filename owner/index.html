@@ -1,0 +1,1339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ClinicOS — Owner Health Dashboard &amp; Control Panel</title>
+<meta name="theme-color" content="#24213b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ClinicOS Owner">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#f7f6ff;--card:#fff;--ink:#25233a;--muted:#706d86;--line:#e7e3f4;
+  --accent:#6657e8;--accent-dark:#4e40c4;--teal:#0c8a83;--green:#16845d;
+  --red:#c43d4d;--amber:#b46b0e;--pink:#e86f93;--blue:#2f6fe4;--soft:#f0edff;--nav:#24213b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 8% 4%,#fff0f5 0,transparent 26%),radial-gradient(circle at 92% 0%,#e9e5ff 0,transparent 28%),var(--bg);color:var(--ink);font:14px Inter,system-ui,-apple-system,Arial,sans-serif;min-height:100vh}
+.top{position:sticky;top:0;z-index:10;background:#ffffffeb;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.4px}
+.brand i{width:11px;height:11px;border-radius:4px;background:#ff8eae;display:inline-block;box-shadow:0 2px 0 #d65f84}
+.brand small{font-size:10px;font-weight:700;background:#e4f8f3;color:#0c7566;padding:3px 9px;border-radius:999px;letter-spacing:.4px;text-transform:uppercase}
+.wrap{max-width:1360px;margin:0 auto;padding:20px}
+.hero{background:linear-gradient(120deg,#eeeaff,#fff0f5 55%,#e3faf3);border:1px solid #e7e0fa;border-radius:22px;padding:20px 22px;margin-bottom:16px;box-shadow:0 5px 0 #ded8f1;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hero h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.4px}
+.hero p{margin:0;font-size:13px;color:#5c5874}
+.score-hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px 20px;box-shadow:0 5px 0 #eae6f5,0 12px 26px #2920440a;margin-bottom:16px}
+.pillars{flex:1;min-width:260px;display:grid;gap:9px}
+.pillar-row{display:grid;grid-template-columns:138px minmax(60px,1fr) 44px;gap:10px;align-items:center;font-size:12px}
+.pillar-track{height:9px;background:#efedf7;border-radius:99px;overflow:hidden}
+.pillar-track i{display:block;height:100%;border-radius:99px;transition:width .35s}
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;margin-bottom:16px}
+.metrics-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.metric,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 16px;box-shadow:0 5px 0 #eae6f5,0 12px 26px #2920440a;min-width:0}
+.metric:nth-child(6n+1){border-top:3px solid #8b7cf6}.metric:nth-child(6n+2){border-top:3px solid #16a38f}.metric:nth-child(6n+3){border-top:3px solid #f07b9a}.metric:nth-child(6n+4){border-top:3px solid #4e80e8}.metric:nth-child(6n+5){border-top:3px solid #e5a23b}.metric:nth-child(6n+6){border-top:3px solid #6657e8}
+.metric label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.35px;display:block}
+.metric b{display:block;font-size:21px;margin:7px 0 3px;overflow-wrap:anywhere;letter-spacing:-.4px}
+.metric span{font-size:11px;color:var(--muted)}
+.panel{margin-bottom:16px;padding:17px}
+.panel h2{margin:0 0 4px;font-size:16px;letter-spacing:-.3px}
+.panel h3{margin:0 0 10px;font-size:14px}
+.sub{font-size:11px;color:var(--muted);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1.3fr .9fr;gap:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #ded9f3;border-radius:12px;background:linear-gradient(180deg,#fff,#f1efff);color:#373250;padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 3px 0 #d9d3ef;min-height:36px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d9d3ef}
+.btn.primary{background:linear-gradient(180deg,#8274ff,#6657e8);border-color:#5b4bd4;color:#fff;box-shadow:0 3px 0 #4939bd}
+.btn.teal{background:linear-gradient(180deg,#18b4aa,#0c8a83);border-color:#0b7c76;color:#fff;box-shadow:0 3px 0 #096863}
+.btn.danger{color:var(--red)}
+.btn.active{background:var(--soft);border-color:#9e92f5;color:var(--accent-dark)}
+.btn.sm{padding:5px 10px;min-height:30px;font-size:11px;border-radius:9px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea{width:100%;border:1px solid #dfdbee;border-radius:11px;padding:9px 11px;font:inherit;font-size:13px;color:var(--ink);background:#fff}
+.clinic-sel{width:auto;min-height:34px;padding:5px 10px;border-radius:999px;font-size:12px}
+label.fld{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:0 0 5px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.wide{grid-column:1/-1}
+.tabs{display:inline-flex;gap:5px;background:#efeafd;padding:4px;border-radius:13px;margin-bottom:14px;flex-wrap:wrap;max-width:100%;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:8px 13px;border-radius:9px;font-weight:600;font-size:12px;color:#5c567a;cursor:pointer;white-space:nowrap}
+.tabs button.active{background:#fff;color:var(--ink);box-shadow:0 2px 6px #281e5016}
+.table-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:middle}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.35px;background:#faf9ff}
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.badge.owner{background:#f0eaff;color:#5944d6}.badge.manager{background:#e4f8f3;color:#0c7566}.badge.doctor{background:#e8f0ff;color:#2459b8}.badge.reception{background:#fff1e6;color:#b85a18}.badge.staff{background:#eef2f7;color:#4a586a}
+.badge.active,.badge.ok{background:#e7f7ef;color:#147a55}.badge.trial,.badge.warn{background:#fff5e0;color:#9d620a}.badge.suspended,.badge.inactive,.badge.err{background:#ffedf0;color:#b42339}
+.perm-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}
+.perm-group{background:#f9f8ff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.perm-group h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.35px;color:#5b547c}
+.perm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chip{display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #e1dcf2;background:#fff;border-radius:10px;font-size:12px;cursor:pointer;min-height:36px}
+.chip input{width:auto;min-height:auto;margin:0;accent-color:var(--accent)}
+.chip.on{background:var(--soft);border-color:#a69bff;color:#2e2666;font-weight:600}
+.chip.locked{opacity:.52;cursor:not-allowed;background:#f7f6fa}
+.audit-item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.audit-item:last-child{border:0}
+.hbar-list{display:grid;gap:10px}
+.hbar{display:grid;grid-template-columns:120px minmax(40px,1fr) auto;gap:9px;align-items:center;font-size:12px}
+.hbar .tr{height:11px;background:#efedf7;border-radius:99px;overflow:hidden}
+.hbar .tr i{display:block;height:100%;border-radius:99px}
+.donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.legend{display:grid;gap:7px;flex:1;min-width:140px;font-size:12px}
+.legend div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.legend span.k{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+.alert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-bottom:16px}
+.alert-card{background:#fff;border:1px solid var(--line);border-left:4px solid #6657e8;border-radius:14px;padding:11px 13px}
+.alert-card.err{border-left-color:#e0485a;background:#fff8f9}
+.alert-card.warn{border-left-color:#e5a23b;background:#fffcf4}
+.alert-card.ok{border-left-color:#16a38f;background:#f4fcf9}
+.alert-card small{display:block;font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.alert-card b{display:block;font-size:18px;margin:4px 0 2px}
+.alert-card span{font-size:11px;color:var(--muted)}
+.hm-wrap{overflow:auto}
+.hm{display:grid;grid-template-columns:46px repeat(12,minmax(26px,1fr));gap:3px;min-width:410px;font-size:10px}
+.hm .hd{text-align:center;color:var(--muted);font-weight:600;padding-bottom:3px}
+.hm .dy{color:var(--muted);font-weight:600;display:flex;align-items:center}
+.hm .cl{height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:9px;background:#f1effa;color:#6c6689}
+.funnel{display:grid;gap:8px}
+.f-step{position:relative;padding:9px 12px;border-radius:10px;background:#f3f1fb;display:flex;justify-content:space-between;align-items:center;font-size:12px;overflow:hidden}
+.f-step i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#cfc7ff,#b3e7db);opacity:.55;z-index:0}
+.f-step span,.f-step b{position:relative;z-index:1}
+.auth-box{width:min(430px,100%);background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 12px 0 #e9e6f5,0 24px 60px #2018361c;margin:52px auto}
+.msg-err{background:#fff0f2;color:#b42339;border:1px solid #f7c7d0;border-radius:10px;padding:9px 11px;font-size:12px;margin:10px 0}
+.warn{background:#fff8eb;border:1px solid #f4d18c;color:#8a5308;border-radius:12px;padding:11px 13px;font-size:12px;margin-bottom:14px;line-height:1.5}
+.small{font-size:12px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:24px}
+.toast{position:fixed;right:16px;bottom:16px;background:var(--nav);color:#fff;padding:10px 14px;border-radius:12px;font-size:12px;z-index:200;box-shadow:0 10px 28px #0004;opacity:0;transform:translateY(8px);transition:.2s;max-width:340px}
+.toast.show{opacity:1;transform:translateY(0)}.toast.err{background:#b42339}.toast.ok{background:#127858}
+.plan-pill-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.feat-tag{font-size:11px;padding:4px 9px;border-radius:999px;background:#f1efff;color:#4a3cc2;font-weight:600}
+.feat-tag.locked{background:#f3f4f6;color:#8a94a6;text-decoration:line-through}
+svg.chart{width:100%;height:auto;display:block}
+@media(max-width:1100px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-3{grid-template-columns:1fr}}
+@media(max-width:900px){.grid,.perm-groups{grid-template-columns:1fr}}
+@media(max-width:650px){.metrics,.metrics-4{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:1fr}.wide{grid-column:auto}.perm-grid{grid-template-columns:1fr}.wrap{padding:12px}.hero{padding:16px}.hbar{grid-template-columns:92px 1fr auto;font-size:11px}.pillar-row{grid-template-columns:112px 1fr 38px}}
+@media print{.top,.tabs,.actions button,.actions a{display:none!important}body{background:#fff}.panel,.metric,.score-hero{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i> ClinicOS <small>Owner Panel</small></div>
+  <div class="actions" id="topActions">
+    <button type="button" class="btn" data-pwa-install data-pwa-auto="true" style="display:none">Install App</button>
+    <a class="btn primary" href="../app/">Open Clinic App</a>
+  </div>
+</header>
+<main class="wrap" id="app"><div class="empty">Loading Clinic Owner Panel…</div></main>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script src="../supabase-config.js?v=9"></script>
+<script src="../pwa-install.js?v=9" data-root="../"></script>
+<script>
+(function () {
+  'use strict';
+
+  const ROLE_LABELS = { owner: 'Owner', manager: 'Manager', doctor: 'Doctor', reception: 'Reception', staff: 'Staff' };
+  const PAGE_LABELS = {
+    'Overview': 'Overview', 'Owner Command': 'Owner Command', 'Growth Engine': 'Growth Engine',
+    'Patients': 'Patients', 'Appointments': 'Appointments', 'Clinical': 'Clinical Records',
+    'Documents': 'Document Centre', 'Prescriptions': 'Prescriptions', 'Calendar': 'Doctor Calendar',
+    'Queue': 'OPD Queue', 'CRM': 'Patient CRM', 'AI Desk': 'AI Desk', 'Inventory': 'Inventory',
+    'Website': 'Mini Website', 'Services': 'Services', 'Staff': 'Staff', 'Tasks & SOPs': 'Tasks & SOPs',
+    'Billing': 'Billing', 'Expenses': 'Expenses', 'Day Closing': 'Day Closing', 'Reports': 'Reports',
+    'Settings': 'Settings & Backup'
+  };
+  const ALL_PAGES = Object.keys(PAGE_LABELS);
+  const PAGE_GROUPS = [
+    { name: 'Executive & Growth', pages: ['Overview', 'Owner Command', 'Growth Engine', 'Reports', 'AI Desk', 'Website'] },
+    { name: 'Clinical & Patients', pages: ['Patients', 'Appointments', 'Calendar', 'Queue', 'Clinical', 'Prescriptions', 'Documents'] },
+    { name: 'Front Desk & Operations', pages: ['CRM', 'Inventory', 'Services', 'Staff', 'Tasks & SOPs'] },
+    { name: 'Finance & Admin', pages: ['Billing', 'Expenses', 'Day Closing', 'Settings'] }
+  ];
+  const DEFAULT_ROLE_PAGES = {
+    owner: ALL_PAGES.slice(),
+    manager: ['Overview', 'Patients', 'Appointments', 'Calendar', 'Queue', 'CRM', 'Inventory', 'Services', 'Staff', 'Tasks & SOPs', 'Billing', 'Expenses', 'Day Closing', 'Reports'],
+    doctor: ['Overview', 'Patients', 'Appointments', 'Clinical', 'Documents', 'Prescriptions', 'Calendar', 'Queue', 'Tasks & SOPs'],
+    reception: ['Overview', 'Patients', 'Appointments', 'Calendar', 'Queue', 'CRM', 'Billing', 'Tasks & SOPs'],
+    staff: ['Overview', 'Queue', 'Tasks & SOPs', 'Inventory', 'Services']
+  };
+  const DOC_KEYS = ['profile', 'website', 'growthTargets'];
+  const COLLECTIONS = [
+    'patients', 'staff', 'services', 'appointments', 'tasks', 'bills', 'expenses', 'sops',
+    'dayClosings', 'clinicalRecords', 'prescriptions', 'leads', 'queue', 'campaigns',
+    'consents', 'inventory', 'documents', 'staffLeaves', 'waitlist', 'contactLogs'
+  ];
+  const PALETTE = ['#6657e8', '#16a38f', '#f07b9a', '#4e80e8', '#e5a23b', '#8d99ae'];
+
+  let sb = null, session = null, ownerClinics = [], activeClinic = null;
+  let entitlement = null, profileDoc = {}, growthTargets = {}, rolePerms = null;
+  let members = [], invites = [], auditLogs = [];
+  let db = makeEmptyDb();
+  let tab = 'health'; // health | overview | staff | permissions | audit | privacy
+  let period = 30; // 1 | 7 | 14 | 30 | 90 | 0 (all)
+  let permMode = 'role', permRole = 'manager', permMemberId = '', auditFilter = '';
+  let rtChannel = null, permsSchemaReady = true;
+
+  function makeEmptyDb() {
+    const o = {};
+    for (const k of COLLECTIONS) o[k] = [];
+    return o;
+  }
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = id => document.getElementById(id);
+  const inr = n => '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN');
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  const daysBetween = (a, b) => Math.floor((new Date(b) - new Date(a)) / 86400000);
+  const pct = (num, den) => den > 0 ? Math.round((num / den) * 1000) / 10 : 0;
+  const inPeriod = dStr => {
+    if (period === 0) return true;
+    if (!dStr) return false;
+    const d = String(dStr).slice(0, 10);
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - (period - 1));
+    return d >= cutoff.toISOString().slice(0, 10);
+  };
+
+  let toastTimer = null;
+  function toast(msg, kind) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show ' + (kind || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast'; }, 3400);
+  }
+
+  function getUnlockedPages() {
+    if (!entitlement) return ALL_PAGES.slice();
+    if (entitlement.is_active === false || entitlement.status === 'suspended') return [];
+    return Array.isArray(entitlement.unlocked_pages) ? entitlement.unlocked_pages.filter(p => ALL_PAGES.includes(p)) : ALL_PAGES.slice();
+  }
+
+  function getRolePages(role) {
+    if (role === 'owner') return getUnlockedPages();
+    const custom = rolePerms && Array.isArray(rolePerms[role]) ? rolePerms[role].filter(p => ALL_PAGES.includes(p)) : null;
+    return custom || (DEFAULT_ROLE_PAGES[role] ? DEFAULT_ROLE_PAGES[role].slice() : []);
+  }
+
+  // ---------------------------------------------------------------------------
+  // SVG CHART HELPERS (zero external libraries)
+  // ---------------------------------------------------------------------------
+
+  function svgGauge(score) {
+    const r = 48, c = 2 * Math.PI * r;
+    const off = c - (Math.max(0, Math.min(100, score)) / 100) * c;
+    const col = score >= 75 ? '#16a38f' : score >= 50 ? '#e5a23b' : '#e0485a';
+    const lbl = score >= 75 ? 'Healthy' : score >= 50 ? 'Moderate' : 'Needs Focus';
+    return `<div style="position:relative;width:128px;height:128px;flex-shrink:0;display:grid;place-items:center">
+      <svg width="128" height="128" viewBox="0 0 128 128" style="transform:rotate(-90deg)">
+        <circle cx="64" cy="64" r="${r}" fill="none" stroke="#eeebf7" stroke-width="12"/>
+        <circle cx="64" cy="64" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+      </svg>
+      <div style="position:absolute;text-align:center">
+        <div style="font-size:28px;font-weight:800;line-height:1">${score}</div>
+        <div style="font-size:10px;font-weight:700;color:${col};text-transform:uppercase;margin-top:3px">${lbl}</div>
+      </div>
+    </div>`;
+  }
+
+  function svgDonut(items, centerTitle, centerSub) {
+    const total = items.reduce((s, x) => s + Math.max(0, x.value), 0);
+    if (!total) return `<div class="empty">No data for this period.</div>`;
+    const r = 50, cx = 66, cy = 66, circ = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs = items.map((it, idx) => {
+      const val = Math.max(0, it.value);
+      const frac = val / total;
+      const dash = frac * circ;
+      const color = it.color || PALETTE[idx % PALETTE.length];
+      const svg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"/>`;
+      offset += dash;
+      return svg;
+    }).join('');
+    const leg = items.map((it, idx) => {
+      const color = it.color || PALETTE[idx % PALETTE.length];
+      return `<div><span class="k"><i class="dot" style="background:${color}"></i>${esc(it.label)}</span><b>${esc(it.display || it.value)} <span class="small">(${pct(it.value, total)}%)</span></b></div>`;
+    }).join('');
+    return `<div class="donut-wrap">
+      <div style="position:relative;width:132px;height:132px;flex-shrink:0;display:grid;place-items:center">
+        <svg width="132" height="132" viewBox="0 0 132 132" style="transform:rotate(-90deg)">${arcs}</svg>
+        <div style="position:absolute;text-align:center"><b style="font-size:15px">${esc(centerTitle)}</b><div style="font-size:9px;color:var(--muted)">${esc(centerSub)}</div></div>
+      </div>
+      <div class="legend">${leg}</div>
+    </div>`;
+  }
+
+  function svgDualChart(series, barLabel, lineLabel) {
+    if (!series.length) return `<div class="empty">No data yet.</div>`;
+    const W = 580, H = 210, pl = 48, pr = 14, pt = 18, pb = 30;
+    const cw = W - pl - pr, ch = H - pt - pb;
+    const maxV = Math.max(100, ...series.map(s => Math.max(s.bar, s.line)));
+    const bw = Math.min(34, (cw / series.length) * 0.62);
+    const step = cw / series.length;
+
+    const grid = [0, 0.25, 0.5, 0.75, 1].map(t => {
+      const y = pt + ch - t * ch;
+      const val = Math.round(maxV * t);
+      const lbl = val >= 1000 ? (val / 1000).toFixed(val >= 10000 ? 0 : 1) + 'k' : val;
+      return `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#efedf7" stroke-width="1"/>
+              <text x="${pl - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#7c7894">${lbl}</text>`;
+    }).join('');
+
+    const bars = series.map((s, i) => {
+      const x = pl + i * step + (step - bw) / 2;
+      const h = (s.bar / maxV) * ch;
+      const y = pt + ch - h;
+      const showLbl = series.length <= 14 || i % Math.ceil(series.length / 10) === 0 || i === series.length - 1;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="5" fill="#7869f0"><title>${esc(s.label)}: ${inr(s.bar)} ${barLabel}</title></rect>
+              ${showLbl ? `<text x="${(pl + i * step + step / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="9" fill="#7c7894">${esc(s.label)}</text>` : ''}`;
+    }).join('');
+
+    const pts = series.map((s, i) => `${(pl + i * step + step / 2).toFixed(1)},${(pt + ch - (s.line / maxV) * ch).toFixed(1)}`).join(' ');
+    const dots = series.map((s, i) => {
+      const cx = pl + i * step + step / 2, cy = pt + ch - (s.line / maxV) * ch;
+      return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.2" fill="#e86f93" stroke="#fff" stroke-width="1.5"><title>${esc(s.label)}: ${inr(s.line)} ${lineLabel}</title></circle>`;
+    }).join('');
+
+    return `<div style="display:flex;gap:14px;font-size:11px;margin-bottom:6px;color:var(--muted)">
+        <span><i class="dot" style="background:#7869f0;margin-right:5px"></i>${esc(barLabel)}</span>
+        <span><i class="dot" style="background:#e86f93;margin-right:5px"></i>${esc(lineLabel)}</span>
+      </div>
+      <svg class="chart" viewBox="0 0 ${W} ${H}">${grid}${bars}<polyline fill="none" stroke="#e86f93" stroke-width="2.2" points="${pts}"/>${dots}</svg>`;
+  }
+
+  function hbarHtml(items, formatter) {
+    if (!items.length) return `<div class="empty">No data yet.</div>`;
+    const max = Math.max(1, ...items.map(x => x.value));
+    return `<div class="hbar-list">${items.map((it, i) => `<div class="hbar">
+      <span title="${esc(it.label)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.label)}</span>
+      <div class="tr"><i style="width:${Math.max(2, (it.value / max) * 100)}%;background:${it.color || PALETTE[i % PALETTE.length]}"></i></div>
+      <b>${formatter ? formatter(it.value) : esc(it.value)}</b>
+    </div>`).join('')}</div>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // COMPUTE ALL CLINIC HEALTH METRICS
+  // ---------------------------------------------------------------------------
+
+  function computeHealthMetrics() {
+    const tStr = todayStr();
+    const bills = db.bills || [];
+    const expenses = db.expenses || [];
+    const appts = db.appointments || [];
+    const patients = db.patients || [];
+    const leads = db.leads || [];
+    const queue = db.queue || [];
+    const clinical = db.clinicalRecords || [];
+    const rx = db.prescriptions || [];
+    const inventory = db.inventory || [];
+    const tasks = db.tasks || [];
+    const sops = db.sops || [];
+    const consents = db.consents || [];
+    const staffLeaves = db.staffLeaves || [];
+    const dayClosings = db.dayClosings || [];
+    const waitlist = db.waitlist || [];
+    const contactLogs = db.contactLogs || [];
+
+    // Financial
+    let collectedToday = 0, collectedPeriod = 0, billedPeriod = 0, discountsPeriod = 0;
+    const modeMap = {};
+    const ageing = { '0–7 days': 0, '8–30 days': 0, '31–60 days': 0, '60+ days': 0 };
+    const dueRows = [];
+    const serviceRev = {};
+
+    for (const b of bills) {
+      const amt = Number(b.amount || 0), disc = Number(b.discount || 0), paid = Number(b.paid || 0);
+      if (inPeriod(b.date)) {
+        billedPeriod += amt;
+        discountsPeriod += disc;
+        (b.items || []).forEach(it => {
+          const k = it.description || 'Other';
+          serviceRev[k] = (serviceRev[k] || 0) + Number(it.qty || 1) * Number(it.rate || 0);
+        });
+      }
+      if (Array.isArray(b.payments) && b.payments.length) {
+        b.payments.forEach(p => {
+          const pa = Number(p.amount || 0);
+          if (p.date === tStr) collectedToday += pa;
+          if (inPeriod(p.date)) {
+            collectedPeriod += pa;
+            const m = p.mode || 'Cash';
+            modeMap[m] = (modeMap[m] || 0) + pa;
+          }
+        });
+      } else {
+        if (b.date === tStr) collectedToday += paid;
+        if (inPeriod(b.date)) {
+          collectedPeriod += paid;
+          if (paid > 0) modeMap['Other'] = (modeMap['Other'] || 0) + paid;
+        }
+      }
+      const bal = Math.max(0, amt - paid);
+      if (bal > 0) {
+        const age = b.date ? Math.max(0, daysBetween(b.date, tStr)) : 0;
+        const bucket = age <= 7 ? '0–7 days' : age <= 30 ? '8–30 days' : age <= 60 ? '31–60 days' : '60+ days';
+        ageing[bucket] += bal;
+        dueRows.push({ ...b, balance: bal, age, bucket });
+      }
+    }
+    dueRows.sort((a, b) => b.age - a.age);
+    const totalDues = dueRows.reduce((s, x) => s + x.balance, 0);
+
+    const periodExpenses = expenses.filter(e => inPeriod(e.date));
+    const expenseTotal = periodExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const expCatMap = {};
+    periodExpenses.forEach(e => { const k = e.category || 'General'; expCatMap[k] = (expCatMap[k] || 0) + Number(e.amount || 0); });
+    const profit = collectedPeriod - expenseTotal;
+    const profitMargin = pct(profit, collectedPeriod);
+    const collEff = pct(collectedPeriod, billedPeriod);
+    const discountPct = pct(discountsPeriod, billedPeriod + discountsPeriod);
+
+    // Collections vs Expenses series (buckets based on period)
+    const seriesDays = period === 1 ? 1 : period === 7 ? 7 : period === 14 ? 14 : 12;
+    const series = [];
+    if (period > 0 && period <= 14) {
+      for (let i = seriesDays - 1; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const col = bills.reduce((sum, b) => {
+          if (Array.isArray(b.payments) && b.payments.length) return sum + b.payments.filter(p => p.date === key).reduce((n, p) => n + Number(p.amount || 0), 0);
+          return sum + (b.date === key ? Number(b.paid || 0) : 0);
+        }, 0);
+        const exp = expenses.filter(e => e.date === key).reduce((n, e) => n + Number(e.amount || 0), 0);
+        series.push({ label: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), bar: col, line: exp });
+      }
+    } else {
+      // Last 6 months
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(); d.setMonth(d.getMonth() - i, 1);
+        const ym = d.toISOString().slice(0, 7);
+        const col = bills.reduce((sum, b) => {
+          if (Array.isArray(b.payments) && b.payments.length) return sum + b.payments.filter(p => (p.date || '').startsWith(ym)).reduce((n, p) => n + Number(p.amount || 0), 0);
+          return sum + ((b.date || '').startsWith(ym) ? Number(b.paid || 0) : 0);
+        }, 0);
+        const exp = expenses.filter(e => (e.date || '').startsWith(ym)).reduce((n, e) => n + Number(e.amount || 0), 0);
+        series.push({ label: d.toLocaleDateString('en-IN', { month: 'short' }), bar: col, line: exp });
+      }
+    }
+
+    // Appointments & Doctor Scorecard
+    const pAppts = appts.filter(a => inPeriod(a.date));
+    const completed = pAppts.filter(a => a.status === 'Completed');
+    const noShows = pAppts.filter(a => a.status === 'No-show');
+    const cancelled = pAppts.filter(a => a.status === 'Cancelled');
+    const noShowFollowUpsDone = noShows.filter(a => a.noShowFollowUp).length;
+    const apptCompRate = pct(completed.length, pAppts.length);
+    const noShowRate = pct(noShows.length, pAppts.length);
+    const cancelRate = pct(cancelled.length, pAppts.length);
+    const arpv = completed.length ? billedPeriod / completed.length : 0;
+
+    // Returning vs New patients
+    const visitCountsByPatient = {};
+    appts.filter(a => a.status === 'Completed').forEach(a => {
+      const k = String(a.patientId || a.patient || '');
+      if (k) visitCountsByPatient[k] = (visitCountsByPatient[k] || 0) + 1;
+    });
+    const returningCount = Object.values(visitCountsByPatient).filter(v => v >= 2).length;
+    const uniqueVisited = Object.keys(visitCountsByPatient).length;
+    const returningPct = pct(returningCount, uniqueVisited);
+
+    // Leads / Funnel
+    const pLeads = leads.filter(l => inPeriod(l.created || l.followup || tStr));
+    const leadConverted = pLeads.filter(l => /booked|convert|won|visited/i.test(l.state || l.status || '')).length;
+    const leadConvPct = pct(leadConverted, pLeads.length);
+    const sourceMap = {};
+    pLeads.forEach(l => { const k = l.source || 'Walk-in / Other'; sourceMap[k] = (sourceMap[k] || 0) + 1; });
+
+    // Demographics
+    const ageBuckets = { '<18': 0, '18–29': 0, '30–44': 0, '45–59': 0, '60+': 0, 'N/A': 0 };
+    const genderMap = {};
+    patients.forEach(p => {
+      const a = Number(p.age);
+      if (!p.age || Number.isNaN(a)) ageBuckets['N/A']++;
+      else if (a < 18) ageBuckets['<18']++;
+      else if (a < 30) ageBuckets['18–29']++;
+      else if (a < 45) ageBuckets['30–44']++;
+      else if (a < 60) ageBuckets['45–59']++;
+      else ageBuckets['60+']++;
+      const g = p.gender || 'Unspecified';
+      genderMap[g] = (genderMap[g] || 0) + 1;
+    });
+
+    // Doctor scorecard
+    const docMap = {};
+    pAppts.forEach(a => {
+      const k = a.doctor || 'Unassigned';
+      docMap[k] ||= { doctor: k, scheduled: 0, completed: 0, noshow: 0, billed: 0, notes: 0 };
+      docMap[k].scheduled++;
+      if (a.status === 'Completed') docMap[k].completed++;
+      if (a.status === 'No-show') docMap[k].noshow++;
+      docMap[k].billed += Number(a.fee || 0);
+    });
+    clinical.filter(c => inPeriod(c.date)).forEach(c => {
+      const k = c.doctor || 'Unassigned';
+      docMap[k] ||= { doctor: k, scheduled: 0, completed: 0, noshow: 0, billed: 0, notes: 0 };
+      docMap[k].notes++;
+    });
+    const doctors = Object.values(docMap).sort((a, b) => b.completed - a.completed);
+
+    // Peak Weekday × Hour heatmap (9am to 8pm)
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const hours = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+    const heat = {};
+    let maxHeat = 1;
+    appts.forEach(a => {
+      if (!a.date) return;
+      const d = new Date(a.date + 'T00:00:00');
+      if (Number.isNaN(+d)) return;
+      const wd = days[(d.getDay() + 6) % 7];
+      const hr = parseInt(String(a.time || '10:00').split(':')[0], 10);
+      if (hr >= 9 && hr <= 20) {
+        const k = wd + '_' + hr;
+        heat[k] = (heat[k] || 0) + 1;
+        if (heat[k] > maxHeat) maxHeat = heat[k];
+      }
+    });
+
+    // OPD Queue wait time (uses Phase 3 calledAt/startedAt if available)
+    const qToday = queue.filter(q => q.date === tStr);
+    const waitSamples = queue
+      .filter(q => q.createdAt && (q.calledAt || q.startedAt))
+      .map(q => Math.max(0, Math.round((new Date(q.calledAt || q.startedAt) - new Date(q.createdAt)) / 60000)))
+      .filter(m => m <= 240);
+    const avgWaitMin = waitSamples.length ? Math.round(waitSamples.reduce((a, b) => a + b, 0) / waitSamples.length) : null;
+
+    // Inventory
+    let stockValue = 0, lowStock = [], expired = [], expSoon = [], exp90 = [], expOk = 0;
+    inventory.forEach(it => {
+      const st = Number(it.stock || 0), re = Number(it.reorder || 0), cost = Number(it.cost || 0);
+      stockValue += st * cost;
+      if (st <= re) lowStock.push(it);
+      if (it.expiry) {
+        const dLeft = daysBetween(tStr, it.expiry);
+        if (dLeft < 0) expired.push({ ...it, dLeft });
+        else if (dLeft <= 30) expSoon.push({ ...it, dLeft });
+        else if (dLeft <= 90) exp90.push({ ...it, dLeft });
+        else expOk++;
+      } else {
+        expOk++;
+      }
+    });
+
+    // Tasks & Staff Leaves
+    const completedTasks = tasks.filter(t => t.status === 'Completed').length;
+    const overdueTasks = tasks.filter(t => t.status !== 'Completed' && t.due && t.due < tStr);
+    const taskCompRate = pct(completedTasks, tasks.length);
+    const onLeaveToday = staffLeaves.filter(l => l.from <= tStr && l.to >= tStr);
+
+    // Cash Closing Reconciliation (last 14 records)
+    const closingRows = dayClosings.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 14).map(c => {
+      const expCash = Number(c.expectedCash ?? c.expected ?? 0);
+      const actCash = Number(c.actualCash ?? c.countedCash ?? c.actual ?? 0);
+      const variance = Number(c.variance ?? (actCash - expCash));
+      return { date: c.date, expected: expCash, actual: actCash, variance, note: c.note || c.notes || '' };
+    });
+    const bigVariances = closingRows.filter(x => Math.abs(x.variance) >= 200);
+
+    // Consents / DPDP
+    const grantedPatientIds = new Set(consents.filter(c => c.status === 'Granted').map(c => String(c.patientId || c.patient)));
+    const consentPct = pct(patients.filter(p => grantedPatientIds.has(String(p.id)) || grantedPatientIds.has(p.name)).length, patients.length);
+    const clinDocRate = pct(clinical.filter(c => inPeriod(c.date)).length, completed.length);
+    const rxRate = pct(rx.filter(r => inPeriod(r.date)).length, completed.length);
+    const followUpsDue = contactLogs.filter(x => x.outcome === 'Follow-up required').length;
+
+    // 5-Pillar Clinic Health Score (0-100)
+    const finScore = Math.round((Math.min(100, collEff || 70) * 0.5) + (Math.min(100, Math.max(0, profitMargin * 2)) * 0.3) + ((bigVariances.length === 0 ? 100 : 50) * 0.2));
+    const opdScore = Math.round((Math.min(100, apptCompRate || 70) * 0.45) + (Math.max(0, 100 - noShowRate * 4) * 0.35) + (Math.min(100, (leadConvPct || 25) * 2.5) * 0.2));
+    const targetPct = Number(growthTargets.monthlyCollections) > 0 ? Math.min(100, pct(collectedPeriod, Number(growthTargets.monthlyCollections))) : 75;
+    const growthScore = Math.round((targetPct * 0.45) + (Math.min(100, (returningPct || 40) * 1.4) * 0.35) + ((followUpsDue === 0 ? 100 : Math.max(40, 100 - followUpsDue * 10)) * 0.2));
+    const opsScore = Math.round((Math.min(100, taskCompRate || 75) * 0.45) + ((expired.length === 0 ? 100 : Math.max(20, 100 - expired.length * 25)) * 0.35) + ((lowStock.length === 0 ? 100 : Math.max(40, 100 - lowStock.length * 10)) * 0.2));
+    const govScore = Math.round((Math.min(100, consentPct || 0) * 0.45) + ((auditLogs.length > 0 ? 100 : 40) * 0.35) + ((members.filter(m => m.active).length >= 1 ? 100 : 50) * 0.2));
+
+    const totalScore = Math.round(finScore * 0.30 + opdScore * 0.25 + growthScore * 0.20 + opsScore * 0.15 + govScore * 0.10);
+
+    return {
+      collectedToday, collectedPeriod, billedPeriod, discountsPeriod, discountPct,
+      totalDues, dueRows, ageing, expenseTotal, expCatMap, profit, profitMargin, collEff,
+      modeMap, serviceRev, series, pAppts, completed, noShows, cancelled, noShowFollowUpsDone,
+      apptCompRate, noShowRate, cancelRate, arpv, returningCount, uniqueVisited, returningPct,
+      pLeads, leadConverted, leadConvPct, sourceMap, ageBuckets, genderMap,
+      doctors, days, hours, heat, maxHeat, qToday, avgWaitMin, waitlist,
+      stockValue, lowStock, expired, expSoon, exp90, expOk,
+      tasks, completedTasks, overdueTasks, taskCompRate, sops, onLeaveToday,
+      closingRows, bigVariances, consentPct, clinDocRate, rxRate, followUpsDue,
+      pillars: [
+        { label: 'Financial Health (30%)', score: finScore, color: '#6657e8' },
+        { label: 'Patient & OPD (25%)', score: opdScore, color: '#16a38f' },
+        { label: 'Growth & Retention (20%)', score: growthScore, color: '#4e80e8' },
+        { label: 'Ops & Stock (15%)', score: opsScore, color: '#e5a23b' },
+        { label: 'Governance & DPDP (10%)', score: govScore, color: '#e86f93' }
+      ],
+      totalScore
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // AUTH & DATA LOADING
+  // ---------------------------------------------------------------------------
+
+  function renderTop() {
+    const switcher = ownerClinics.length > 1 && activeClinic
+      ? `<select class="clinic-sel" aria-label="Switch clinic" onchange="OwnerApp.switchClinic(this.value)">${ownerClinics.map(m => `<option value="${esc(m.clinic_id)}" ${m.clinic_id === activeClinic.id ? 'selected' : ''}>${esc(m.clinics?.name || 'Clinic')}</option>`).join('')}</select>`
+      : '';
+    $('topActions').innerHTML = `
+      ${switcher}
+      ${session ? `<button type="button" class="btn" onclick="OwnerApp.refresh()">Refresh</button>` : ''}
+      <a class="btn primary" href="../app/">Open Clinic App</a>
+      ${session ? `<button type="button" class="btn danger" onclick="OwnerApp.signOut()">Sign Out</button>` : ''}
+    `;
+  }
+
+  function renderAuth(notice) {
+    renderTop();
+    $('app').innerHTML = `
+      <form class="auth-box" id="ownerLoginForm">
+        <div class="brand" style="margin-bottom:8px"><i></i> ClinicOS <small>Owner Panel</small></div>
+        <h2 style="margin:6px 0 4px">Clinic Owner Sign In</h2>
+        <p class="small" style="margin:0 0 14px">Complete clinic health dashboard, staff invites, role permissions, audit logs &amp; backups.</p>
+        ${notice || ''}
+        <div id="ownerAuthMsg"></div>
+        <div style="margin-bottom:12px"><label class="fld">Owner Email</label><input id="ownerEmail" type="email" placeholder="owner@clinic.com" required autocomplete="email"></div>
+        <div style="margin-bottom:14px"><label class="fld">Password</label><input id="ownerPass" type="password" placeholder="Enter your password" required autocomplete="current-password"></div>
+        <button type="submit" class="btn primary" style="width:100%" id="ownerLoginBtn">Sign In to Owner Panel</button>
+        <div style="text-align:center;margin-top:12px"><span class="small">Forgot password? Ask platform admin or check Supabase Auth Users.</span></div>
+      </form>
+    `;
+    $('ownerLoginForm').onsubmit = async e => {
+      e.preventDefault();
+      const btn = $('ownerLoginBtn'); btn.disabled = true; btn.textContent = 'Signing in…';
+      const { data, error } = await sb.auth.signInWithPassword({ email: $('ownerEmail').value.trim(), password: $('ownerPass').value });
+      btn.disabled = false; btn.textContent = 'Sign In to Owner Panel';
+      if (error) { $('ownerAuthMsg').innerHTML = `<div class="msg-err">${esc(error.message)}</div>`; return; }
+      session = data.session;
+      await loadOwnerClinics();
+    };
+  }
+
+  function renderNoAccess() {
+    renderTop();
+    $('app').innerHTML = `
+      <section class="panel" style="max-width:600px;margin:40px auto;text-align:center">
+        <h2>Owner Access Required</h2>
+        <p class="small">Signed in as <b>${esc(session?.user?.email || '')}</b>, which does not have an active <b>Owner</b> role in any clinic.</p>
+        <div class="actions" style="justify-content:center;margin-top:16px">
+          <a class="btn primary" href="../app/">Open Clinic App</a>
+          <button type="button" class="btn danger" onclick="OwnerApp.signOut()">Sign Out</button>
+        </div>
+      </section>
+    `;
+  }
+
+  async function loadOwnerClinics(preferredId) {
+    renderTop();
+    $('app').innerHTML = `<div class="empty">Loading your clinic(s)…</div>`;
+    const { data, error } = await sb
+      .from('clinic_members')
+      .select('id, clinic_id, role, full_name, email, active, clinics(id, name, city, phone)')
+      .eq('user_id', session.user.id).eq('role', 'owner').eq('active', true)
+      .order('created_at', { ascending: true });
+    if (error) { $('app').innerHTML = `<section class="panel"><div class="msg-err">${esc(error.message)}</div></section>`; return; }
+    ownerClinics = data || [];
+    if (!ownerClinics.length) { activeClinic = null; renderNoAccess(); return; }
+    const saved = preferredId || localStorage.getItem('clinicos_sb_active_clinic_v1');
+    const chosen = ownerClinics.find(m => m.clinic_id === saved) || ownerClinics[0];
+    activeClinic = chosen.clinics || { id: chosen.clinic_id, name: 'ClinicOS Clinic' };
+    localStorage.setItem('clinicos_sb_active_clinic_v1', activeClinic.id);
+    await loadClinicData();
+    attachRealtime();
+  }
+
+  async function fetchAllClinicRecords() {
+    const all = [];
+    let from = 0;
+    while (true) {
+      const { data, error } = await sb.from('clinic_records').select('collection, record_id, data').eq('clinic_id', activeClinic.id).is('deleted_at', null).range(from, from + 999);
+      if (error) throw error;
+      if (!data?.length) break;
+      all.push(...data);
+      if (data.length < 1000) break;
+      from += 1000;
+    }
+    return all;
+  }
+
+  async function loadClinicData() {
+    if (!activeClinic) return;
+    const cid = activeClinic.id;
+    let memRes = await sb.from('clinic_members').select('id, user_id, email, full_name, role, active, allowed_pages, created_at').eq('clinic_id', cid).order('created_at', { ascending: true });
+    if (memRes.error && /allowed_pages/i.test(memRes.error.message || '')) {
+      permsSchemaReady = false;
+      memRes = await sb.from('clinic_members').select('id, user_id, email, full_name, role, active, created_at').eq('clinic_id', cid).order('created_at', { ascending: true });
+    }
+    const [docsRes, invRes, audRes, entRes, recs] = await Promise.all([
+      sb.from('clinic_documents').select('doc_key, data').eq('clinic_id', cid),
+      sb.from('clinic_invites').select('id, email, full_name, role, status, expires_at, created_at').eq('clinic_id', cid).eq('status', 'pending').order('created_at', { ascending: false }),
+      sb.from('audit_logs').select('id, actor_name, actor_role, action, summary, created_at').eq('clinic_id', cid).order('created_at', { ascending: false }).limit(60),
+      sb.rpc('get_clinic_entitlement', { p_clinic_id: cid }),
+      fetchAllClinicRecords()
+    ]);
+
+    members = memRes.data || [];
+    invites = invRes.data || [];
+    auditLogs = audRes.data || [];
+    entitlement = (!entRes.error && entRes.data) ? entRes.data : null;
+
+    db = makeEmptyDb();
+    for (const r of recs || []) {
+      if (Array.isArray(db[r.collection]) && r.data) db[r.collection].push(r.data);
+    }
+
+    profileDoc = { clinic: activeClinic.name, city: activeClinic.city || '', phone: activeClinic.phone || '', owner: '' };
+    growthTargets = {};
+    rolePerms = null;
+    for (const row of docsRes.data || []) {
+      if (row.doc_key === 'profile' && row.data) profileDoc = { ...profileDoc, ...row.data };
+      if (row.doc_key === 'growthTargets' && row.data) growthTargets = row.data;
+      if (row.doc_key === 'permissions' && row.data) rolePerms = row.data;
+    }
+
+    renderDashboard();
+  }
+
+  function detachRealtime() { if (rtChannel && sb) sb.removeChannel(rtChannel); rtChannel = null; }
+  function attachRealtime() {
+    detachRealtime();
+    if (!sb || !activeClinic) return;
+    const cid = activeClinic.id;
+    let reloadTimer = null;
+    const debounced = () => { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => loadClinicData(), 500); };
+    rtChannel = sb.channel(`clinicos-owner-${cid}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_records', filter: `clinic_id=eq.${cid}` }, debounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_members', filter: `clinic_id=eq.${cid}` }, debounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_invites', filter: `clinic_id=eq.${cid}` }, debounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_documents', filter: `clinic_id=eq.${cid}` }, debounced)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_entitlements', filter: `clinic_id=eq.${cid}` }, () => { toast('Plan updated live!'); debounced(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, debounced)
+      .subscribe();
+  }
+
+  // ---------------------------------------------------------------------------
+  // RENDER DASHBOARD & TABS
+  // ---------------------------------------------------------------------------
+
+  function renderDashboard() {
+    renderTop();
+    const planName = entitlement?.plan_name || 'Pro';
+    const planStatus = entitlement?.status || 'active';
+    const suspended = entitlement && entitlement.is_active === false;
+
+    $('app').innerHTML = `
+      <section class="hero">
+        <div>
+          <span class="badge ${esc(planStatus)}">${esc(planName)} · ${esc(planStatus)}</span>
+          <h1>${esc(profileDoc.clinic || activeClinic.name)}</h1>
+          <p>${esc(profileDoc.city || 'Clinic Workspace')}${profileDoc.phone ? ' · ' + esc(profileDoc.phone) : ''} — Owner Clinic Health, Team, Permissions &amp; DPDP Control.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" onclick="window.print()">Print Report</button>
+          <button type="button" class="btn teal" onclick="OwnerApp.downloadBackup()">Download Backup</button>
+          <a class="btn primary" href="../app/">Open Clinic App</a>
+        </div>
+      </section>
+
+      ${suspended ? `<div class="warn" style="background:#fff0f2;border-color:#f7c7d0;color:#b42339"><b>Subscription ${esc(planStatus === 'suspended' ? 'suspended' : 'expired')}:</b> Modules are paused. You can still download your JSON backup or contact the platform admin to renew.</div>` : ''}
+
+      <div class="tabs">
+        <button type="button" class="${tab === 'health' ? 'active' : ''}" onclick="OwnerApp.setTab('health')">Clinic Health Dashboard</button>
+        <button type="button" class="${tab === 'overview' ? 'active' : ''}" onclick="OwnerApp.setTab('overview')">Clinic &amp; Plan</button>
+        <button type="button" class="${tab === 'staff' ? 'active' : ''}" onclick="OwnerApp.setTab('staff')">Staff &amp; Invites (${members.length})</button>
+        <button type="button" class="${tab === 'permissions' ? 'active' : ''}" onclick="OwnerApp.setTab('permissions')">Feature Permissions</button>
+        <button type="button" class="${tab === 'audit' ? 'active' : ''}" onclick="OwnerApp.setTab('audit')">Audit Log (${auditLogs.length})</button>
+        <button type="button" class="${tab === 'privacy' ? 'active' : ''}" onclick="OwnerApp.setTab('privacy')">Privacy &amp; Backup</button>
+      </div>
+
+      ${tab === 'health' ? renderHealthTab() : tab === 'overview' ? renderOverviewTab() : tab === 'staff' ? renderStaffTab() : tab === 'permissions' ? renderPermissionsTab() : tab === 'audit' ? renderAuditTab() : renderPrivacyTab()}
+    `;
+  }
+
+  function renderHealthTab() {
+    const m = computeHealthMetrics();
+    const periodBtns = [[1, 'Today'], [7, '7d'], [14, '14d'], [30, '30d'], [90, '90d'], [0, 'All']].map(([v, l]) =>
+      `<button type="button" class="btn sm ${period === v ? 'active' : ''}" onclick="OwnerApp.setPeriod(${v})">${l}</button>`
+    ).join('');
+
+    const payModes = Object.entries(m.modeMap).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, display: inr(value), color: PALETTE[i % PALETTE.length] }));
+    const ageingItems = Object.entries(m.ageing).map(([label, value], i) => ({ label, value, color: ['#16a38f', '#e5a23b', '#f07b9a', '#c43d4d'][i] }));
+    const expItems = Object.entries(m.expCatMap).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, value], i) => ({ label, value, color: PALETTE[i % PALETTE.length] }));
+    const svcItems = Object.entries(m.serviceRev).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([label, value], i) => ({ label, value, color: PALETTE[i % PALETTE.length] }));
+    const srcItems = Object.entries(m.sourceMap).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, value], i) => ({ label, value, color: PALETTE[i % PALETTE.length] }));
+    const ageItems = Object.entries(m.ageBuckets).map(([label, value], i) => ({ label, value, color: PALETTE[i % PALETTE.length] }));
+
+    const hmCells = m.days.map(wd => `<div class="dy">${wd}</div>` + m.hours.map(hr => {
+      const cnt = m.heat[wd + '_' + hr] || 0;
+      const alpha = cnt ? (0.2 + (cnt / m.maxHeat) * 0.78).toFixed(2) : 0;
+      return `<div class="cl" style="${cnt ? `background:rgba(102,87,232,${alpha});color:${cnt / m.maxHeat > 0.55 ? '#fff' : '#25233a'}` : ''}" title="${wd} ${hr}:00 — ${cnt} appointment(s)">${cnt || ''}</div>`;
+    }).join('')).join('');
+
+    const funnelSteps = [
+      ['Enquiries / Leads', m.pLeads.length],
+      ['Booked Appointments', m.pAppts.length],
+      ['Completed Visits', m.completed.length],
+      ['Returning Patients', m.returningCount]
+    ];
+    const maxF = Math.max(1, ...funnelSteps.map(x => x[1]));
+
+    const doctorRows = m.doctors.map(d => `<tr>
+      <td><b>${esc(d.doctor)}</b></td>
+      <td>${d.scheduled}</td>
+      <td>${d.completed}</td>
+      <td>${pct(d.noshow, d.scheduled)}%</td>
+      <td><b>${inr(d.billed)}</b></td>
+      <td>${d.completed ? inr(d.billed / d.completed) : '₹0'}</td>
+      <td>${d.completed ? Math.min(100, pct(d.notes, d.completed)) + '%' : '—'}</td>
+    </tr>`).join('');
+
+    const invWatch = [...m.expired.map(x => ({ ...x, tag: 'Expired', cls: 'err' })), ...m.expSoon.map(x => ({ ...x, tag: 'Exp ≤30d', cls: 'warn' })), ...m.lowStock.filter(x => !m.expired.some(e => e.id === x.id)).map(x => ({ ...x, tag: 'Low Stock', cls: 'err' }))].slice(0, 12);
+
+    const staffScoreRows = (db.staff || []).filter(s => s.active !== false).map(s => {
+      const assigned = m.tasks.filter(t => t.assignee === s.name);
+      const done = assigned.filter(t => t.status === 'Completed').length;
+      const over = assigned.filter(t => t.status !== 'Completed' && t.due && t.due < todayStr()).length;
+      const onLeave = m.onLeaveToday.some(l => l.staff === s.name);
+      return `<tr>
+        <td><b>${esc(s.name)}</b></td>
+        <td><span class="badge staff">${esc(s.role || '')}</span></td>
+        <td>${assigned.length}</td>
+        <td>${assigned.length ? pct(done, assigned.length) + '%' : '—'}</td>
+        <td>${over > 0 ? `<span class="badge err">${over} overdue</span>` : '0'}</td>
+        <td>${onLeave ? '<span class="badge warn">On Leave</span>' : '<span class="badge active">Active</span>'}</td>
+      </tr>`;
+    }).join('');
+
+    const closingRows = m.closingRows.map(c => `<tr>
+      <td>${esc(c.date || '—')}</td>
+      <td>${inr(c.expected)}</td>
+      <td>${inr(c.actual)}</td>
+      <td><span class="badge ${Math.abs(c.variance) >= 200 ? 'err' : 'ok'}">${c.variance >= 0 ? '+' : ''}${inr(c.variance)}</span></td>
+      <td>${esc(c.note || '—')}</td>
+    </tr>`).join('');
+
+    const dueTable = m.dueRows.slice(0, 12).map(d => `<tr>
+      <td><b>${esc(d.patient || '—')}</b></td>
+      <td>${esc(d.date || '—')}</td>
+      <td>${inr(d.amount)}</td>
+      <td>${inr(d.paid)}</td>
+      <td><b>${inr(d.balance)}</b></td>
+      <td><span class="badge ${d.age > 30 ? 'err' : d.age > 7 ? 'warn' : 'ok'}">${esc(d.bucket)}</span></td>
+    </tr>`).join('');
+
+    return `
+      <div class="row" style="margin-bottom:12px">
+        <div class="actions">${periodBtns}</div>
+        <div class="actions">
+          <span class="small">Today's collections: <b>${inr(m.collectedToday)}</b></span>
+          <button type="button" class="btn sm" onclick="OwnerApp.exportHealthCsv()">Export KPI CSV</button>
+        </div>
+      </div>
+
+      <section class="score-hero">
+        ${svgGauge(m.totalScore)}
+        <div style="min-width:190px;max-width:250px">
+          <h2 style="margin:0 0 4px;font-size:18px">Clinic Health Score</h2>
+          <p class="small" style="margin:0;line-height:1.5">Weighted live pulse combining financial efficiency, OPD flow, patient retention, stock/tasks hygiene, and DPDP readiness.</p>
+        </div>
+        <div class="pillars">
+          ${m.pillars.map(p => `<div class="pillar-row">
+            <span>${esc(p.label)}</span>
+            <div class="pillar-track"><i style="width:${p.score}%;background:${p.color}"></i></div>
+            <b>${p.score}</b>
+          </div>`).join('')}
+        </div>
+      </section>
+
+      <div class="metrics">
+        <div class="metric"><label>Collections</label><b>${inr(m.collectedPeriod)}</b><span>${m.collEff}% of ${inr(m.billedPeriod)} billed</span></div>
+        <div class="metric"><label>Net Cash Surplus</label><b>${inr(m.profit)}</b><span>Margin: ${m.profitMargin}% · Exp: ${inr(m.expenseTotal)}</span></div>
+        <div class="metric"><label>Pending Dues</label><b>${inr(m.totalDues)}</b><span>${m.dueRows.length} unpaid bill(s)</span></div>
+        <div class="metric"><label>Completed Visits</label><b>${m.completed.length}</b><span>${m.apptCompRate}% completion · ARPV ${inr(m.arpv)}</span></div>
+        <div class="metric"><label>No-Show Rate</label><b>${m.noShowRate}%</b><span>${m.noShows.length} no-show · ${m.cancelRate}% cancelled</span></div>
+        <div class="metric"><label>Task Completion</label><b>${m.taskCompRate}%</b><span>${m.overdueTasks.length} overdue urgent</span></div>
+      </div>
+
+      <div class="alert-grid">
+        <div class="alert-card ${m.lowStock.length ? 'err' : 'ok'}"><small>Low Stock Items</small><b>${m.lowStock.length}</b><span>Value: ${inr(m.stockValue)}</span></div>
+        <div class="alert-card ${m.expired.length ? 'err' : m.expSoon.length ? 'warn' : 'ok'}"><small>Expiry Risk</small><b>${m.expired.length} exp · ${m.expSoon.length} ≤30d</b><span>${m.exp90.length} in 31–90d</span></div>
+        <div class="alert-card ${m.overdueTasks.length ? 'err' : 'ok'}"><small>Overdue Tasks</small><b>${m.overdueTasks.length}</b><span>${(m.sops || []).length} SOPs active</span></div>
+        <div class="alert-card ${m.bigVariances.length ? 'err' : 'ok'}"><small>Cash Closing Variance</small><b>${m.bigVariances.length}</b><span>Days off by ≥ ₹200</span></div>
+        <div class="alert-card ${m.followUpsDue ? 'warn' : 'ok'}"><small>Follow-ups Required</small><b>${m.followUpsDue}</b><span>From contact logs</span></div>
+        <div class="alert-card ${m.consentPct < 80 ? 'warn' : 'ok'}"><small>DPDP Consent Rate</small><b>${m.consentPct}%</b><span>${(db.consents || []).length} logged entries</span></div>
+      </div>
+
+      <div class="grid-3">
+        <section class="panel">
+          <h2>Collections vs Expenses</h2>
+          <div class="sub">Cash collected (purple bars) vs operating expenses (pink line). Discount leakage: <b>${m.discountPct}%</b></div>
+          ${svgDualChart(m.series, 'Collections', 'Expenses')}
+        </section>
+        <section class="panel">
+          <h2>Payment Mode Mix</h2>
+          <div class="sub">Digital vs cash collection split in selected period.</div>
+          ${svgDonut(payModes, inr(m.collectedPeriod), 'Collected')}
+        </section>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Receivables Ageing Buckets</h2>
+          <div class="sub">Total pending dues: <b>${inr(m.totalDues)}</b> across ${m.dueRows.length} invoice(s).</div>
+          ${hbarHtml(ageingItems, inr)}
+        </section>
+        <section class="panel">
+          <h2>Expense Breakdown by Category</h2>
+          <div class="sub">Total expenses: <b>${inr(m.expenseTotal)}</b></div>
+          ${hbarHtml(expItems, inr)}
+        </section>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Patient Acquisition &amp; Retention Funnel</h2>
+          <div class="sub">Lead conversion: <b>${m.leadConvPct}%</b> · Returning patients: <b>${m.returningPct}%</b> · Waitlist: <b>${m.waitlist.length}</b></div>
+          <div class="funnel">${funnelSteps.map(([lbl, val]) => `<div class="f-step"><i style="width:${Math.max(4, (val / maxF) * 100)}%"></i><span>${esc(lbl)}</span><b>${val}</b></div>`).join('')}</div>
+          <div style="margin-top:14px"><h3>Lead Sources</h3>${hbarHtml(srcItems)}</div>
+        </section>
+        <section class="panel">
+          <h2>OPD Peak Weekday × Hour Heatmap</h2>
+          <div class="sub">Queue today: <b>${m.qToday.filter(q => q.state === 'Waiting').length} waiting</b> · Avg Wait Time: <b>${m.avgWaitMin !== null ? m.avgWaitMin + ' min' : 'N/A (starts automatically as queue runs)'}</b></div>
+          <div class="hm-wrap"><div class="hm"><div></div>${m.hours.map(h => `<div class="hd">${h}h</div>`).join('')}${hmCells}</div></div>
+        </section>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Top Services by Revenue</h2>
+          <div class="sub">Billed value from invoice line items in selected period.</div>
+          ${hbarHtml(svcItems, inr)}
+        </section>
+        <section class="panel">
+          <h2>Patient Demographics</h2>
+          <div class="sub">Age profile across <b>${(db.patients || []).length}</b> registered patients · Rx rate: <b>${m.rxRate}%</b> · Notes rate: <b>${m.clinDocRate}%</b></div>
+          ${hbarHtml(ageItems)}
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2>Doctor Performance Scorecard</h2>
+        <div class="sub">Completed visits, no-show %, fee volume &amp; clinical documentation coverage.</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Doctor</th><th>Scheduled</th><th>Completed</th><th>No-Show %</th><th>Billed Fees</th><th>Avg / Visit</th><th>Clinical Notes %</th></tr></thead>
+          <tbody>${doctorRows || '<tr><td colspan="7" class="empty">No appointment activity in selected period.</td></tr>'}</tbody>
+        </table></div>
+      </section>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Receivables Ageing Watchlist</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Patient</th><th>Date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Age</th></tr></thead>
+            <tbody>${dueTable || '<tr><td colspan="6" class="empty">Zero pending dues!</td></tr>'}</tbody>
+          </table></div>
+        </section>
+        <section class="panel">
+          <h2>Inventory Reorder &amp; Expiry Watchlist</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Item</th><th>Stock</th><th>Reorder</th><th>Expiry</th><th>Status</th></tr></thead>
+            <tbody>${invWatch.length ? invWatch.map(x => `<tr><td><b>${esc(x.name || '')}</b></td><td>${esc(x.stock)}</td><td>${esc(x.reorder)}</td><td>${esc(x.expiry || '—')}</td><td><span class="badge ${x.cls}">${x.tag}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">All stock healthy!</td></tr>'}</tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Team Accountability &amp; Tasks</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Staff</th><th>Role</th><th>Tasks</th><th>Done %</th><th>Overdue</th><th>Status</th></tr></thead>
+            <tbody>${staffScoreRows || '<tr><td colspan="6" class="empty">No active staff records.</td></tr>'}</tbody>
+          </table></div>
+        </section>
+        <section class="panel">
+          <h2>Daily Cash Closing Reconciliation</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Expected</th><th>Counted</th><th>Variance</th><th>Notes</th></tr></thead>
+            <tbody>${closingRows || '<tr><td colspan="5" class="empty">No day closings recorded yet.</td></tr>'}</tbody>
+          </table></div>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderOverviewTab() {
+    const unlockedSet = new Set(getUnlockedPages());
+    return `
+      <div class="grid">
+        <section class="panel">
+          <h2>Clinic Profile</h2>
+          <p class="small" style="margin:0 0 12px">Changes sync live to every staff member's dashboard and print headers.</p>
+          <div class="form">
+            <div><label class="fld">Clinic Name *</label><input id="opClinic" value="${esc(profileDoc.clinic || '')}"></div>
+            <div><label class="fld">Owner / Administrator</label><input id="opOwner" value="${esc(profileDoc.owner || '')}"></div>
+            <div><label class="fld">Phone</label><input id="opPhone" value="${esc(profileDoc.phone || '')}"></div>
+            <div><label class="fld">City</label><input id="opCity" value="${esc(profileDoc.city || '')}"></div>
+            <div class="wide"><button type="button" class="btn primary" onclick="OwnerApp.saveProfile()">Save Clinic Profile</button></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Your Plan Modules</h2>
+          <p class="small" style="margin:0 0 8px">Active Plan: <b>${esc(entitlement?.plan_name || 'Pro')}</b>${entitlement?.is_custom ? ' (Custom Override)' : ''}. Seat usage: <b>${members.filter(m => m.active).length} / ${entitlement?.max_staff || '∞'}</b>.</p>
+          <div class="plan-pill-list">
+            ${ALL_PAGES.map(p => {
+              const ok = unlockedSet.has(p);
+              return `<span class="feat-tag ${ok ? '' : 'locked'}">${ok ? '✓ ' : '🔒 '}${esc(PAGE_LABELS[p])}</span>`;
+            }).join('')}
+          </div>
+          <div class="actions" style="margin-top:16px">
+            <button type="button" class="btn primary" onclick="OwnerApp.setTab('permissions')">Assign Features to Staff →</button>
+            <button type="button" class="btn" onclick="OwnerApp.setTab('staff')">Invite Team Member →</button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderStaffTab() {
+    const memberRows = members.map(m => {
+      const isSelf = m.user_id === session.user.id;
+      const isCustom = Array.isArray(m.allowed_pages);
+      const countText = m.role === 'owner' ? 'All unlocked' : isCustom ? `${m.allowed_pages.length} custom` : `${getRolePages(m.role).length} (role default)`;
+      return `<tr>
+        <td><b>${esc(m.full_name || '—')}</b>${isSelf ? ' <span class="badge owner">You</span>' : ''}</td>
+        <td>${esc(m.email)}</td>
+        <td>${isSelf ? `<span class="badge owner">Owner</span>` : `<select style="min-width:120px" onchange="OwnerApp.updateRole('${esc(m.id)}', this.value)">${['owner', 'manager', 'doctor', 'reception', 'staff'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${ROLE_LABELS[r]}</option>`).join('')}</select>`}</td>
+        <td><span class="badge ${m.active ? 'active' : 'inactive'}">${m.active ? 'Active' : 'Inactive'}</span></td>
+        <td>${esc(countText)}</td>
+        <td class="actions">
+          ${m.role !== 'owner' ? `<button type="button" class="btn sm" onclick="OwnerApp.jumpToMemberPerms('${esc(m.id)}')">Edit Features</button>` : ''}
+          ${!isSelf ? `<button type="button" class="btn sm ${m.active ? 'danger' : ''}" onclick="OwnerApp.toggleActive('${esc(m.id)}', ${!m.active})">${m.active ? 'Deactivate' : 'Reactivate'}</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+
+    const inviteRows = invites.map(i => `<tr>
+      <td><b>${esc(i.email)}</b></td><td>${esc(i.full_name || '—')}</td>
+      <td><span class="badge ${esc(i.role)}">${esc(ROLE_LABELS[i.role] || i.role)}</span></td>
+      <td>${esc((i.expires_at || '').slice(0, 10))}</td>
+      <td class="actions">
+        <button type="button" class="btn sm" onclick="OwnerApp.copyInvite('${esc(i.email)}','${esc(i.role)}')">Copy Invite</button>
+        <button type="button" class="btn sm danger" onclick="OwnerApp.revokeInvite('${esc(i.id)}')">Revoke</button>
+      </td>
+    </tr>`).join('');
+
+    return `
+      <section class="panel">
+        <h2>Invite New Team Member</h2>
+        <p class="small" style="margin:0 0 12px">Create an invite, then copy and send via WhatsApp/SMS. When they register with that exact email, they auto-join with the assigned role &amp; features.</p>
+        <div class="form">
+          <div><label class="fld">Staff Email *</label><input id="oiEmail" type="email" placeholder="doctor@clinic.com"></div>
+          <div><label class="fld">Full Name</label><input id="oiName" placeholder="Dr. Meera Sharma"></div>
+          <div><label class="fld">Role</label><select id="oiRole"><option value="manager">Manager</option><option value="doctor">Doctor</option><option value="reception">Reception</option><option value="staff" selected>Staff</option><option value="owner">Co-Owner</option></select></div>
+          <div style="display:flex;align-items:flex-end"><button type="button" class="btn primary" style="width:100%" onclick="OwnerApp.createInvite()">Create Team Invite</button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Team Members (${members.length})</h2>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Features</th><th>Actions</th></tr></thead><tbody>${memberRows || '<tr><td colspan="6" class="empty">No members yet.</td></tr>'}</tbody></table></div>
+      </section>
+      <section class="panel">
+        <h2>Pending Invites (${invites.length})</h2>
+        <div class="table-wrap"><table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Expires</th><th>Actions</th></tr></thead><tbody>${inviteRows || '<tr><td colspan="5" class="empty">No pending invites.</td></tr>'}</tbody></table></div>
+      </section>
+    `;
+  }
+
+  function buildPermGroups(selectedSet, prefix) {
+    const unlockedSet = new Set(getUnlockedPages());
+    return `<div class="perm-groups">${PAGE_GROUPS.map(g => `
+      <div class="perm-group"><h4>${esc(g.name)}</h4><div class="perm-grid">
+        ${g.pages.map(p => {
+          const ok = unlockedSet.has(p), on = ok && selectedSet.has(p), id = `${prefix}_${p.replace(/[^a-z0-9]/gi, '_')}`;
+          return `<label class="chip ${on ? 'on' : ''} ${ok ? '' : 'locked'}" for="${id}"><input type="checkbox" id="${id}" data-page="${esc(p)}" ${on ? 'checked' : ''} ${ok ? '' : 'disabled'} onchange="this.closest('.chip').classList.toggle('on', this.checked)"><span>${ok ? '' : '🔒 '}${esc(PAGE_LABELS[p])}</span></label>`;
+        }).join('')}
+      </div></div>
+    `).join('')}</div>`;
+  }
+
+  function renderPermissionsTab() {
+    const editableRoles = ['manager', 'doctor', 'reception', 'staff'];
+    const nonOwners = members.filter(m => m.role !== 'owner');
+    if (permMode === 'member' && (!permMemberId || !nonOwners.some(m => m.id === permMemberId))) permMemberId = nonOwners[0]?.id || '';
+    const selMember = nonOwners.find(m => m.id === permMemberId) || null;
+    const isCustom = !!(selMember && Array.isArray(selMember.allowed_pages));
+    const currentSet = new Set(permMode === 'role' ? getRolePages(permRole) : (isCustom ? selMember.allowed_pages : getRolePages(selMember?.role || 'staff')));
+
+    return `
+      <section class="panel">
+        <div class="row" style="margin-bottom:10px">
+          <div><h2>Feature Access &amp; Permissions</h2><p class="small" style="margin:0">Changes apply live in real time and at PostgreSQL RLS.</p></div>
+          <span class="badge owner">Owner: All unlocked</span>
+        </div>
+        ${!permsSchemaReady ? `<div class="warn">Run <code>supabase/migration_permissions.sql</code> in Supabase SQL Editor first.</div>` : ''}
+        <div class="tabs">
+          <button type="button" class="${permMode === 'role' ? 'active' : ''}" onclick="OwnerApp.setPermMode('role')">Role Defaults</button>
+          <button type="button" class="${permMode === 'member' ? 'active' : ''}" onclick="OwnerApp.setPermMode('member')">Specific Staff Member</button>
+        </div>
+        ${permMode === 'role' ? `
+          <div class="row" style="margin-bottom:8px">
+            <div class="actions">${editableRoles.map(r => `<button type="button" class="btn ${permRole === r ? 'active' : ''}" onclick="OwnerApp.setPermRole('${r}')">${ROLE_LABELS[r]}</button>`).join('')}</div>
+            <div class="actions"><button type="button" class="btn sm" onclick="OwnerApp.toggleAllChips(true)">Select All Unlocked</button><button type="button" class="btn sm" onclick="OwnerApp.toggleAllChips(false)">Clear All</button><button type="button" class="btn sm" onclick="OwnerApp.resetRoleDefault()">Reset Default</button></div>
+          </div>
+          ${buildPermGroups(currentSet, 'opRole')}
+          <button type="button" class="btn primary" onclick="OwnerApp.saveRolePerms()">Save ${ROLE_LABELS[permRole]} Permissions &amp; Sync Live</button>
+        ` : (nonOwners.length ? `
+          <div class="row" style="margin-bottom:8px">
+            <div style="min-width:250px;flex:1;max-width:380px"><label class="fld">Select Team Member</label><select onchange="OwnerApp.setPermMember(this.value)">${nonOwners.map(m => `<option value="${esc(m.id)}" ${m.id === permMemberId ? 'selected' : ''}>${esc(m.full_name || m.email)} · ${ROLE_LABELS[m.role]}${Array.isArray(m.allowed_pages) ? ' (Custom)' : ''}</option>`).join('')}</select></div>
+            <div class="actions" style="align-self:flex-end"><button type="button" class="btn sm" onclick="OwnerApp.toggleAllChips(true)">Select All Unlocked</button><button type="button" class="btn sm" onclick="OwnerApp.toggleAllChips(false)">Clear All</button>${isCustom ? `<button type="button" class="btn sm" onclick="OwnerApp.clearMemberOverride('${esc(selMember.id)}')">Use Role Default</button>` : ''}</div>
+          </div>
+          ${buildPermGroups(currentSet, 'opMem')}
+          <button type="button" class="btn primary" onclick="OwnerApp.saveMemberPerms('${esc(selMember.id)}')">Save Features for ${esc(selMember.full_name || selMember.email)}</button>
+        ` : `<div class="empty">No non-owner staff members yet.</div>`)}
+      </section>
+    `;
+  }
+
+  function renderAuditTab() {
+    const q = auditFilter.trim().toLowerCase();
+    const list = auditLogs.filter(a => !q || `${a.actor_name} ${a.actor_role} ${a.summary} ${a.action}`.toLowerCase().includes(q));
+    return `<section class="panel">
+      <div class="row" style="margin-bottom:12px"><div><h2>Audit Activity Log</h2><div class="small">Immutable log of clinic edits, invites, roles &amp; exports.</div></div><div style="min-width:220px"><input type="search" placeholder="Filter…" value="${esc(auditFilter)}" oninput="OwnerApp.setAuditFilter(this.value)"></div></div>
+      <div style="max-height:520px;overflow:auto">${list.length ? list.map(a => `<div class="audit-item"><div><b>${esc(a.actor_name || 'System')}</b> <span class="badge ${esc(a.actor_role || 'staff')}">${esc(a.actor_role || '')}</span> — ${esc(a.summary || a.action)}</div><span class="small" style="white-space:nowrap">${esc(new Date(a.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span></div>`).join('') : '<div class="empty">No matching audit entries.</div>'}</div>
+    </section>`;
+  }
+
+  function renderPrivacyTab() {
+    const patients = db.patients || [], consents = db.consents || [];
+    const ptOpts = patients.length ? patients.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.phone ? ' · ' + esc(p.phone) : ''}</option>`).join('') : '<option value="">No patients yet</option>';
+    const conRows = consents.slice().reverse().slice(0, 15).map(c => `<tr><td>${esc((c.recordedAt || '').slice(0, 16).replace('T', ' '))}</td><td><b>${esc(c.patient || '')}</b></td><td>${esc(c.purpose || '')}</td><td><span class="badge ${c.status === 'Granted' ? 'active' : 'suspended'}">${esc(c.status || '')}</span></td><td>${esc(c.recordedBy || '')}</td></tr>`).join('');
+    return `<div class="grid">
+      <section class="panel">
+        <h2>DPDP Consent &amp; Patient Rights</h2>
+        <div class="form">
+          <div><label class="fld">Patient</label><select id="opPt">${ptOpts}</select></div>
+          <div><label class="fld">Purpose</label><select id="opPurpose"><option>Digital health records &amp; care</option><option>Appointment reminders (SMS/WhatsApp/Email)</option><option>Follow-up communication</option><option>Health updates &amp; campaigns</option></select></div>
+          <div><label class="fld">Status</label><select id="opStatus"><option value="Granted">Granted</option><option value="Withdrawn">Withdrawn</option></select></div>
+          <div><label class="fld">Notes</label><input id="opNote" placeholder="Signed notice v1"></div>
+          <div class="wide actions"><button type="button" class="btn primary" onclick="OwnerApp.saveConsent()">Save Consent</button><button type="button" class="btn" onclick="OwnerApp.exportPatient()">Export Patient JSON</button><button type="button" class="btn danger" onclick="OwnerApp.erasePatient()">Erase Patient Data</button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Clinic Backup &amp; Security</h2>
+        <p class="small">Download a complete JSON snapshot of all 20 clinic collections &amp; settings directly from Supabase.</p>
+        <div class="actions" style="margin:12px 0"><button type="button" class="btn teal" onclick="OwnerApp.downloadBackup()">Download Full JSON Backup</button></div>
+        <div class="small" style="line-height:1.6">• Reset staff passwords in <a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/auth/users" target="_blank" rel="noopener">Supabase Auth Users</a>.<br>• Daily DB backups: <a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/database/backups/scheduled" target="_blank" rel="noopener">Supabase Backups</a>.</div>
+      </section>
+    </div>
+    <section class="panel"><h2>Consent Log (${consents.length})</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Patient</th><th>Purpose</th><th>Status</th><th>Recorded By</th></tr></thead><tbody>${conRows || '<tr><td colspan="5" class="empty">No consent entries yet.</td></tr>'}</tbody></table></div></section>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // ACTIONS
+  // ---------------------------------------------------------------------------
+
+  function readSelectedPages() { return Array.from(document.querySelectorAll('#app input[data-page]:checked')).map(el => el.dataset.page).filter(p => ALL_PAGES.includes(p)); }
+
+  function exportHealthCsv() {
+    const m = computeHealthMetrics();
+    const rows = [
+      ['Metric', 'Value'],
+      ['Clinic', profileDoc.clinic || activeClinic.name],
+      ['Period Days', period === 0 ? 'All' : period],
+      ['Clinic Health Score', m.totalScore],
+      ['Collections (INR)', m.collectedPeriod],
+      ['Billed (INR)', m.billedPeriod],
+      ['Expenses (INR)', m.expenseTotal],
+      ['Net Cash Surplus (INR)', m.profit],
+      ['Profit Margin %', m.profitMargin],
+      ['Pending Dues (INR)', m.totalDues],
+      ['Collection Efficiency %', m.collEff],
+      ['Discount Leakage %', m.discountPct],
+      ['Completed Visits', m.completed.length],
+      ['Completion Rate %', m.apptCompRate],
+      ['No-Show Rate %', m.noShowRate],
+      ['Returning Patients %', m.returningPct],
+      ['Lead Conversion %', m.leadConvPct],
+      ['Task Completion %', m.taskCompRate],
+      ['Low Stock Items', m.lowStock.length],
+      ['Expired Items', m.expired.length],
+      ['DPDP Consent Coverage %', m.consentPct]
+    ];
+    const csv = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = `clinic-health-kpis-${todayStr()}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('KPI CSV exported!', 'ok');
+  }
+
+  async function saveProfile() {
+    const next = { clinic: $('opClinic').value.trim(), owner: $('opOwner').value.trim(), phone: $('opPhone').value.trim(), city: $('opCity').value.trim() };
+    if (!next.clinic) { toast('Clinic name required.', 'err'); return; }
+    const [dRes, cRes] = await Promise.all([
+      sb.from('clinic_documents').upsert({ clinic_id: activeClinic.id, doc_key: 'profile', data: next, updated_by: session.user.id, updated_by_name: next.owner || session.user.email }, { onConflict: 'clinic_id,doc_key' }),
+      sb.from('clinics').update({ name: next.clinic, city: next.city, phone: next.phone }).eq('id', activeClinic.id)
+    ]);
+    if (dRes.error || cRes.error) { toast((dRes.error || cRes.error).message, 'err'); return; }
+    profileDoc = next; activeClinic.name = next.clinic; toast('Clinic profile saved!', 'ok'); await loadClinicData();
+  }
+
+  async function createInvite() {
+    const email = $('oiEmail').value.trim().toLowerCase(), fullName = $('oiName').value.trim(), role = $('oiRole').value;
+    if (!email || !email.includes('@')) { toast('Enter a valid email.', 'err'); return; }
+    const { error } = await sb.from('clinic_invites').insert({ clinic_id: activeClinic.id, email, full_name: fullName, role, created_by: session.user.id });
+    if (error) { toast('Invite failed: ' + error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({ clinic_id: activeClinic.id, actor_id: session.user.id, actor_name: profileDoc.owner || session.user.email, actor_role: 'owner', action: 'invite.created', summary: `Invited ${email} as ${role}` });
+    toast(`Invite created for ${email}!`, 'ok'); await loadClinicData();
+  }
+
+  function copyInvite(email, role) {
+    const base = new URL('../app/', window.location.href).href;
+    const msg = `You've been invited to ${profileDoc.clinic || activeClinic.name} (ClinicOS) as ${ROLE_LABELS[role] || role}.\n\nOpen: ${base}\nTap "Create Account" with exact email: ${email}\nPassword rule: min 6 chars (A-Z, a-z, 0-9, symbol).`;
+    if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast('Invite copied!', 'ok'));
+    else prompt('Copy invite:', msg);
+  }
+
+  async function revokeInvite(id) {
+    if (!confirm('Revoke this invite?')) return;
+    const { error } = await sb.from('clinic_invites').update({ status: 'revoked' }).eq('id', id);
+    if (error) toast(error.message, 'err'); else { toast('Invite revoked.'); await loadClinicData(); }
+  }
+
+  async function updateRole(memberId, role) {
+    const { error } = await sb.from('clinic_members').update({ role }).eq('id', memberId);
+    if (error) { toast(error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({ clinic_id: activeClinic.id, actor_id: session.user.id, actor_name: profileDoc.owner || session.user.email, actor_role: 'owner', action: 'member.role_updated', summary: `Changed member role to ${role}` });
+    toast(`Role updated to ${ROLE_LABELS[role] || role}!`, 'ok'); await loadClinicData();
+  }
+
+  async function toggleActive(memberId, nextActive) {
+    const { error } = await sb.from('clinic_members').update({ active: nextActive }).eq('id', memberId);
+    if (error) { toast(error.message, 'err'); return; }
+    toast(nextActive ? 'Member reactivated.' : 'Member deactivated.', 'ok'); await loadClinicData();
+  }
+
+  async function saveRolePerms() {
+    const pages = readSelectedPages();
+    const next = { manager: getRolePages('manager'), doctor: getRolePages('doctor'), reception: getRolePages('reception'), staff: getRolePages('staff'), ...(rolePerms || {}), [permRole]: pages };
+    const { error } = await sb.from('clinic_documents').upsert({ clinic_id: activeClinic.id, doc_key: 'permissions', data: next, updated_by: session.user.id, updated_by_name: profileDoc.owner || session.user.email }, { onConflict: 'clinic_id,doc_key' });
+    if (error) { toast(error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({ clinic_id: activeClinic.id, actor_id: session.user.id, actor_name: profileDoc.owner || session.user.email, actor_role: 'owner', action: 'permissions.role_updated', summary: `Updated ${ROLE_LABELS[permRole]} features (${pages.length})` });
+    toast(`${ROLE_LABELS[permRole]} permissions saved!`, 'ok'); await loadClinicData();
+  }
+
+  async function saveMemberPerms(memberId) {
+    const pages = readSelectedPages(), m = members.find(x => x.id === memberId);
+    const { error } = await sb.from('clinic_members').update({ allowed_pages: pages }).eq('id', memberId);
+    if (error) { toast(error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({ clinic_id: activeClinic.id, actor_id: session.user.id, actor_name: profileDoc.owner || session.user.email, actor_role: 'owner', action: 'permissions.member_updated', summary: `Assigned ${pages.length} features to ${m?.full_name || m?.email}` });
+    toast(`Saved ${pages.length} features!`, 'ok'); await loadClinicData();
+  }
+
+  async function clearMemberOverride(memberId) {
+    const { error } = await sb.from('clinic_members').update({ allowed_pages: null }).eq('id', memberId);
+    if (error) { toast(error.message, 'err'); return; }
+    toast('Reset to role default.', 'ok'); await loadClinicData();
+  }
+
+  async function downloadBackup() {
+    try {
+      toast('Preparing backup…');
+      const [docsRes, recs] = await Promise.all([sb.from('clinic_documents').select('doc_key, data').eq('clinic_id', activeClinic.id), fetchAllClinicRecords()]);
+      const outDb = {}; for (const k of DOC_KEYS) outDb[k] = {}; for (const col of COLLECTIONS) outDb[col] = [];
+      for (const d of docsRes.data || []) if (DOC_KEYS.includes(d.doc_key)) outDb[d.doc_key] = d.data;
+      for (const r of recs) if (Array.isArray(outDb[r.collection])) outDb[r.collection].push(r.data);
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ product: 'ClinicOS', version: 3, exportedAt: new Date().toISOString(), clinicId: activeClinic.id, db: outDb }, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = `ClinicOS-backup-${todayStr()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Backup downloaded!', 'ok');
+    } catch (err) { toast('Backup failed: ' + err.message, 'err'); }
+  }
+
+  async function saveConsent() {
+    const p = (db.patients || []).find(x => String(x.id) === String($('opPt').value));
+    if (!p) { toast('Select a patient.', 'err'); return; }
+    const id = String(Date.now() + Math.floor(Math.random() * 10000));
+    const entry = { id: Number(id), patientId: p.id, patient: p.name, purpose: $('opPurpose').value, status: $('opStatus').value, note: $('opNote').value.trim(), recordedAt: new Date().toISOString(), recordedBy: profileDoc.owner || session.user.email };
+    const { error } = await sb.from('clinic_records').upsert({ clinic_id: activeClinic.id, collection: 'consents', record_id: id, data: entry, updated_by: session.user.id, updated_by_name: entry.recordedBy }, { onConflict: 'clinic_id,collection,record_id' });
+    if (error) { toast(error.message, 'err'); return; }
+    toast(`Consent "${entry.status}" saved!`, 'ok'); await loadClinicData();
+  }
+
+  async function exportPatient() {
+    const p = (db.patients || []).find(x => String(x.id) === String($('opPt').value));
+    if (!p) { toast('Select a patient.', 'err'); return; }
+    const recs = await fetchAllClinicRecords();
+    const bundle = { exportedAt: new Date().toISOString(), clinic: profileDoc.clinic || activeClinic.name, patient: p };
+    for (const r of recs) {
+      const d = r.data || {};
+      if (String(d.patientId) === String(p.id) || (p.name && d.patient === p.name)) (bundle[r.collection] ||= []).push(d);
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = `patient-data-${String(p.name || p.id).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await sb.from('audit_logs').insert({ clinic_id: activeClinic.id, actor_id: session.user.id, actor_name: profileDoc.owner || session.user.email, actor_role: 'owner', action: 'privacy.patient_export', summary: `Exported personal data for patient ID ${p.id}` });
+    toast(`Exported data for ${p.name}!`, 'ok'); await loadClinicData();
+  }
+
+  async function erasePatient() {
+    const p = (db.patients || []).find(x => String(x.id) === String($('opPt').value));
+    if (!p) { toast('Select a patient.', 'err'); return; }
+    if (prompt(`PERMANENT ERASURE (DPDP)\nRemoves ${p.name} and linked clinical records. Billing entries are anonymized.\nType ERASE to confirm:`) !== 'ERASE') return;
+    const recs = await fetchAllClinicRecords();
+    const delCols = new Set(['patients', 'appointments', 'clinicalRecords', 'prescriptions', 'documents', 'contactLogs', 'waitlist', 'queue', 'consents']);
+    let erased = 0;
+    for (const r of recs) {
+      const d = r.data || {};
+      const match = String(d.patientId) === String(p.id) || (p.name && d.patient === p.name) || (r.collection === 'patients' && String(r.record_id) === String(p.id));
+      if (!match) continue;
+      if (r.collection === 'bills') await sb.from('clinic_records').update({ data: { ...d, patient: '[Erased Patient]', patientId: null } }).eq('clinic_id', activeClinic.id).eq('collection', 'bills').eq('record_id', r.record_id);
+      else if (delCols.has(r.collection)) { await sb.from('clinic_records').delete().eq('clinic_id', activeClinic.id).eq('collection', r.collection).eq('record_id', r.record_id); erased++; }
+    }
+    await sb.from('audit_logs').insert({ clinic_id: activeClinic.id, actor_id: session.user.id, actor_name: profileDoc.owner || session.user.email, actor_role: 'owner', action: 'privacy.patient_erased', summary: `Erased ${erased} records for patient ID ${p.id}` });
+    toast(`Erased ${erased} records.`, 'ok'); await loadClinicData();
+  }
+
+  async function init() {
+    const cfg = window.CLINICOS_SUPABASE_CONFIG || {};
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) { $('app').innerHTML = `<section class="panel"><div class="msg-err">Supabase not configured.</div></section>`; return; }
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    const { data } = await sb.auth.getSession();
+    if (data?.session) { session = data.session; await loadOwnerClinics(); }
+    else renderAuth('');
+  }
+
+  window.OwnerApp = {
+    setTab: t => { tab = t; renderDashboard(); },
+    setPeriod: p => { period = p; renderDashboard(); },
+    setPermMode: m => { permMode = m; renderDashboard(); },
+    setPermRole: r => { permRole = r; renderDashboard(); },
+    setPermMember: id => { permMemberId = id; renderDashboard(); },
+    setAuditFilter: v => { auditFilter = v; renderDashboard(); },
+    jumpToMemberPerms: id => { permMode = 'member'; permMemberId = id; tab = 'permissions'; renderDashboard(); },
+    toggleAllChips: on => { document.querySelectorAll('#app input[data-page]').forEach(el => { if (el.disabled) return; el.checked = !!on; el.closest('.chip')?.classList.toggle('on', !!on); }); },
+    resetRoleDefault: () => { const set = new Set(DEFAULT_ROLE_PAGES[permRole] || []); document.querySelectorAll('#app input[data-page]').forEach(el => { if (el.disabled) return; const on = set.has(el.dataset.page); el.checked = on; el.closest('.chip')?.classList.toggle('on', on); }); toast(`Loaded ${ROLE_LABELS[permRole]} defaults.`); },
+    switchClinic: id => loadOwnerClinics(id),
+    refresh: () => loadClinicData(),
+    exportHealthCsv, saveProfile, createInvite, copyInvite, revokeInvite, updateRole, toggleActive,
+    saveRolePerms, saveMemberPerms, clearMemberOverride, downloadBackup, saveConsent, exportPatient, erasePatient,
+    signOut: async () => { detachRealtime(); if (sb) await sb.auth.signOut(); session = null; renderAuth(''); }
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -20,5 +20,11 @@ window.CLINICOS_SUPABASE_CONFIG = {
   // Enable Magic Link & email-based password reset (turn true once custom SMTP is configured)
   ENABLE_EMAIL_FLOWS: false,
   // Milliseconds to batch rapid edits before pushing to Supabase
-  SYNC_DEBOUNCE_MS: 250
+  SYNC_DEBOUNCE_MS: 250,
+  // Public landing page & WhatsApp "Book Demo" config
+  // Enter your WhatsApp number with country code and NO '+' or spaces (e.g. '919876543210')
+  BRAND_NAME: 'ClinicOS',
+  WHATSAPP_NUMBER: '',
+  WHATSAPP_DEFAULT_TEXT: 'Hi! I would like to book a free live demo of ClinicOS for my clinic.',
+  SUPPORT_EMAIL: ''
 };

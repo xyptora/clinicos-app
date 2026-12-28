@@ -1,0 +1,53 @@
+{
+  "name": "ClinicOS — Smart Clinic Operations",
+  "short_name": "ClinicOS",
+  "description": "Cloud-synced clinic management software for OPD queues, patients, billing, staff permissions, and owner health analytics.",
+  "id": "./app/",
+  "start_url": "./app/?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f6ff",
+  "theme_color": "#24213b",
+  "categories": ["medical", "business", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Clinic App",
+      "short_name": "Clinic App",
+      "url": "./app/",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "OPD Queue",
+      "short_name": "Queue",
+      "url": "./app/#Queue",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Owner Panel",
+      "short_name": "Owner",
+      "url": "./owner/",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
