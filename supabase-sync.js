@@ -128,6 +128,7 @@
   let invites = [];
   let auditLogs = [];
   let rolePermissions = null; // clinic_documents(doc_key='permissions') JSON object
+  let clinicEntitlement = null; // from get_clinic_entitlement() RPC (Starter / Growth / Pro)
   let permissionsSchemaReady = true; // auto-detected on load
   let permTab = 'role'; // 'role' | 'member'
   let permSelectedRole = 'manager';
@@ -179,8 +180,17 @@
     return /^https?:\/\//i.test(cfg.url) && cfg.anonKey.length > 20;
   }
 
+  function getUnlockedPages() {
+    if (!clinicEntitlement || demoMode) return ALL_PAGES.slice();
+    if (clinicEntitlement.is_active === false || clinicEntitlement.status === 'suspended') return [];
+    if (Array.isArray(clinicEntitlement.unlocked_pages)) {
+      return clinicEntitlement.unlocked_pages.filter(p => ALL_PAGES.includes(p));
+    }
+    return ALL_PAGES.slice();
+  }
+
   function getRolePages(role) {
-    if (role === 'owner') return ALL_PAGES.slice();
+    if (role === 'owner') return getUnlockedPages();
     const custom = rolePermissions && Array.isArray(rolePermissions[role])
       ? rolePermissions[role].filter(p => ALL_PAGES.includes(p))
       : null;
@@ -189,11 +199,14 @@
 
   function getEffectivePages() {
     if (!activeClinic || demoMode) return ALL_PAGES.slice();
-    if (activeRole === 'owner') return ALL_PAGES.slice();
-    if (Array.isArray(activeMember?.allowed_pages)) {
-      return activeMember.allowed_pages.filter(p => ALL_PAGES.includes(p));
-    }
-    return getRolePages(activeRole);
+    const layer1 = getUnlockedPages();
+    if (!layer1.length) return activeRole === 'owner' ? ['Settings'] : [];
+    if (activeRole === 'owner') return layer1;
+    const layer1Set = new Set(layer1);
+    const layer2 = Array.isArray(activeMember?.allowed_pages)
+      ? activeMember.allowed_pages.filter(p => ALL_PAGES.includes(p))
+      : getRolePages(activeRole);
+    return layer2.filter(p => layer1Set.has(p));
   }
 
   function getFirstAllowedPage() {
@@ -219,7 +232,6 @@
 
   function canAccessPage(pageName) {
     if (!activeClinic || demoMode) return true;
-    if (activeRole === 'owner') return true;
     return getEffectivePages().includes(pageName);
   }
 
@@ -970,6 +982,20 @@
   // PULL FULL CLINIC STATE FROM SUPABASE
   // ---------------------------------------------------------------------------
 
+  async function loadClinicEntitlement() {
+    if (!sb || !activeClinic) { clinicEntitlement = null; return; }
+    try {
+      const { data, error } = await sb.rpc('get_clinic_entitlement', { p_clinic_id: activeClinic.id });
+      if (!error && data && typeof data === 'object') {
+        clinicEntitlement = data;
+      } else {
+        clinicEntitlement = null; // migration_saas_admin.sql not run yet -> unrestricted
+      }
+    } catch (_) {
+      clinicEntitlement = null;
+    }
+  }
+
   async function pullClinicData() {
     if (!sb || !activeClinic) return;
     setStatus('syncing', 'Syncing…');
@@ -979,7 +1005,8 @@
         sb.from('clinic_documents')
           .select('doc_key, data, version, updated_at')
           .eq('clinic_id', activeClinic.id),
-        fetchAllRecords(activeClinic.id)
+        fetchAllRecords(activeClinic.id),
+        loadClinicEntitlement()
       ]);
 
       if (docsRes.error) throw docsRes.error;
@@ -1290,6 +1317,21 @@
         event: '*', schema: 'public', table: 'clinic_members', filter: `clinic_id=eq.${cid}`
       }, async () => {
         await loadTeamAndAudit();
+        const mine = members.find(m => m.user_id === session?.user?.id);
+        if (mine && activeMember) {
+          const roleChanged = mine.role !== activeRole;
+          activeMember.allowed_pages = mine.allowed_pages;
+          activeRole = mine.role;
+          applyRoleNav();
+          const curPage = window.ClinicOS?.getPage ? window.ClinicOS.getPage() : 'Overview';
+          if (!canAccessPage(curPage)) {
+            window.ClinicOS?.setPage(getFirstAllowedPage());
+            toast('Your assigned features were updated by the clinic owner.');
+          }
+          if (roleChanged) await pullClinicData();
+          else renderSafely();
+          return;
+        }
         if (window.ClinicOS?.getPage() === 'Settings') renderSafely();
       })
       .on('postgres_changes', {
@@ -1297,6 +1339,25 @@
       }, async () => {
         await loadTeamAndAudit();
         if (window.ClinicOS?.getPage() === 'Settings') renderSafely();
+      })
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'clinic_entitlements', filter: `clinic_id=eq.${cid}`
+      }, async () => {
+        await loadClinicEntitlement();
+        applyRoleNav();
+        const curPage = window.ClinicOS?.getPage ? window.ClinicOS.getPage() : 'Overview';
+        if (!canAccessPage(curPage)) window.ClinicOS?.setPage(getFirstAllowedPage());
+        await pullClinicData();
+        toast('Your clinic plan was updated live!');
+      })
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'plans'
+      }, async () => {
+        await loadClinicEntitlement();
+        applyRoleNav();
+        const curPage = window.ClinicOS?.getPage ? window.ClinicOS.getPage() : 'Overview';
+        if (!canAccessPage(curPage)) window.ClinicOS?.setPage(getFirstAllowedPage());
+        renderSafely('Plan features updated');
       })
       .subscribe(status => {
         if (status === 'SUBSCRIBED') setStatus(outbox.length ? 'syncing' : 'synced', 'Live · Synced');
@@ -1306,7 +1367,18 @@
 
   function handleRemoteDocument(payload) {
     const row = payload.new;
-    if (!row || !DOC_KEYS.includes(row.doc_key)) return;
+    if (!row) return;
+    if (row.doc_key === 'permissions') {
+      rolePermissions = row.data && typeof row.data === 'object' ? row.data : null;
+      applyRoleNav();
+      const curPage = window.ClinicOS?.getPage ? window.ClinicOS.getPage() : 'Overview';
+      if (!canAccessPage(curPage)) {
+        window.ClinicOS?.setPage(getFirstAllowedPage());
+      }
+      renderSafely('Feature permissions updated by owner');
+      return;
+    }
+    if (!DOC_KEYS.includes(row.doc_key)) return;
     const db = window.ClinicOS.getDb();
     const nextStr = stableStringify(row.data ?? {});
     if (snapDocs[row.doc_key] === nextStr) return;
@@ -1633,12 +1705,14 @@
             <div class="small">Connected to <b>${esc(activeClinic.name)}</b> · Realtime changes sync automatically across all owners, managers &amp; staff.</div>
           </div>
           <div class="actions">
+            ${clinicEntitlement ? `<span class="pill" style="background:${clinicEntitlement.status === 'suspended' ? '#ffedf0' : '#f0edff'};color:${clinicEntitlement.status === 'suspended' ? '#b42339' : '#5944d6'}">${esc(clinicEntitlement.plan_name || clinicEntitlement.plan_id)} · ${esc(clinicEntitlement.status)} · ${clinicEntitlement.active_staff || members.filter(m => m.active).length}/${clinicEntitlement.max_staff || '∞'} staff</span>` : ''}
             <button type="button" class="btn primary" onclick="window.ClinicOSCloud.forceSyncNow()">Sync Now</button>
             <button type="button" class="btn" onclick="window.ClinicOSCloud.openClinicOnboardingModal()">+ New Clinic</button>
             <button type="button" class="btn" onclick="window.ClinicOSCloud.openConnectionModal()">Connection</button>
             <button type="button" class="btn danger" onclick="window.ClinicOSCloud.signOut()">Sign Out</button>
           </div>
         </div>
+        ${clinicEntitlement && clinicEntitlement.is_active === false ? `<div class="sb-warn" style="margin-top:12px;background:#fff0f2;border-color:#f7c7d0;color:#b42339"><b>Subscription ${esc(clinicEntitlement.status === 'suspended' ? 'suspended' : 'expired')}:</b> Clinic modules are paused. You can still download a JSON backup below or contact your ClinicOS administrator to renew.</div>` : ''}
         <div class="sb-meta-grid">
           <div class="sb-meta-box"><small>Signed in as</small><b>${esc(session.user.email)}</b></div>
           <div class="sb-meta-box"><small>Your Role</small><b>${esc(ROLE_LABELS[activeRole] || activeRole)}</b></div>
@@ -1968,16 +2042,18 @@
   // ---------------------------------------------------------------------------
 
   function buildPermGroupsHtml(selectedSet, prefix) {
+    const unlockedSet = new Set(getUnlockedPages());
     return `<div class="sb-perm-groups">${PAGE_GROUPS.map(g => `
       <div class="sb-perm-group">
         <h4>${esc(g.name)}</h4>
         <div class="sb-perm-grid">
           ${g.pages.map(p => {
-            const on = selectedSet.has(p);
+            const unlocked = unlockedSet.has(p);
+            const on = unlocked && selectedSet.has(p);
             const id = `${prefix}_${p.replace(/[^a-z0-9]/gi, '_')}`;
-            return `<label class="sb-perm-chip ${on ? 'on' : ''}" for="${id}">
-              <input type="checkbox" id="${id}" data-perm-page="${esc(p)}" ${on ? 'checked' : ''} onchange="this.closest('.sb-perm-chip').classList.toggle('on', this.checked)">
-              <span>${esc(PAGE_LABELS[p] || p)}</span>
+            return `<label class="sb-perm-chip ${on ? 'on' : ''}" for="${id}" style="${unlocked ? '' : 'opacity:.52;cursor:not-allowed'}" title="${unlocked ? '' : 'Locked — upgrade your clinic plan to unlock'}">
+              <input type="checkbox" id="${id}" data-perm-page="${esc(p)}" ${on ? 'checked' : ''} ${unlocked ? '' : 'disabled'} onchange="this.closest('.sb-perm-chip').classList.toggle('on', this.checked)">
+              <span>${unlocked ? '' : '🔒 '}${esc(PAGE_LABELS[p] || p)}</span>
             </label>`;
           }).join('')}
         </div>
@@ -1988,6 +2064,8 @@
   function renderPermissionsPanelHtml() {
     const editableRoles = ['manager', 'doctor', 'reception', 'staff'];
     const nonOwners = members.filter(m => m.role !== 'owner');
+    const unlockedCount = getUnlockedPages().length;
+    const planLabel = clinicEntitlement ? `${clinicEntitlement.plan_name || clinicEntitlement.plan_id} (${unlockedCount}/22 unlocked)` : `All 22 features`;
     if (permTab === 'member' && (!permSelectedMemberId || !nonOwners.some(m => m.id === permSelectedMemberId))) {
       permSelectedMemberId = nonOwners[0]?.id || '';
     }
@@ -2013,12 +2091,12 @@
           ${editableRoles.map(r => `<button type="button" class="btn ${permSelectedRole === r ? 'active' : ''}" onclick="window.ClinicOSCloud.selectPermRole('${r}')">${ROLE_LABELS[r]}</button>`).join('')}
         </div>
         <div class="actions">
-          <button type="button" class="btn" onclick="window.ClinicOSCloud.selectAllPermChips(true)">Select All</button>
+          <button type="button" class="btn" onclick="window.ClinicOSCloud.selectAllPermChips(true)">Select All Unlocked</button>
           <button type="button" class="btn" onclick="window.ClinicOSCloud.selectAllPermChips(false)">Clear All</button>
           <button type="button" class="btn" onclick="window.ClinicOSCloud.resetRolePermissions()">Reset Default</button>
         </div>
       </div>
-      <div class="small" style="margin-bottom:6px">Choose which ClinicOS features every <b>${ROLE_LABELS[permSelectedRole]}</b> sees by default. (<b>Owner</b> always sees all 22 features.)</div>
+      <div class="small" style="margin-bottom:6px">Choose which unlocked features every <b>${ROLE_LABELS[permSelectedRole]}</b> sees by default. Locked (🔒) modules require a plan upgrade.</div>
       <div id="sbPermEditorWrap">${buildPermGroupsHtml(currentSet, 'sbRolePerm')}</div>
       <div class="actions">
         <button type="button" class="btn primary" onclick="window.ClinicOSCloud.saveRolePermissions()">Save ${ROLE_LABELS[permSelectedRole]} Permissions</button>
@@ -2035,7 +2113,7 @@
             </select>
           </div>
           <div class="actions" style="align-self:flex-end">
-            <button type="button" class="btn" onclick="window.ClinicOSCloud.selectAllPermChips(true)">Select All</button>
+            <button type="button" class="btn" onclick="window.ClinicOSCloud.selectAllPermChips(true)">Select All Unlocked</button>
             <button type="button" class="btn" onclick="window.ClinicOSCloud.selectAllPermChips(false)">Clear All</button>
             ${isCustomMember ? `<button type="button" class="btn" onclick="window.ClinicOSCloud.clearMemberOverride('${esc(selMember.id)}')">Use ${ROLE_LABELS[selMember.role]} Default</button>` : ''}
           </div>
@@ -2055,9 +2133,9 @@
         <div class="row" style="flex-wrap:wrap;margin-bottom:10px">
           <div>
             <h2>Feature Access &amp; Permissions (Owner Control)</h2>
-            <div class="small">Decide exactly which features Managers, Doctors, Reception, Staff — or any specific person — can see and use. Changes sync live in real time.</div>
+            <div class="small">Decide exactly which unlocked features Managers, Doctors, Reception, Staff — or any specific person — can see and use. Changes sync live in real time.</div>
           </div>
-          <span class="pill">Owner: All 22 features</span>
+          <span class="pill">Plan: ${esc(planLabel)}</span>
         </div>
         ${migrationBanner}
         <div class="sb-tabs" style="max-width:380px">
@@ -2075,6 +2153,7 @@
 
   function selectAllPermChips(checked) {
     document.querySelectorAll('#sbPermEditorWrap input[data-perm-page]').forEach(el => {
+      if (el.disabled) return;
       el.checked = !!checked;
       el.closest('.sb-perm-chip')?.classList.toggle('on', !!checked);
     });
