@@ -1706,6 +1706,7 @@
           </div>
           <div class="actions">
             ${clinicEntitlement ? `<span class="pill" style="background:${clinicEntitlement.status === 'suspended' ? '#ffedf0' : '#f0edff'};color:${clinicEntitlement.status === 'suspended' ? '#b42339' : '#5944d6'}">${esc(clinicEntitlement.plan_name || clinicEntitlement.plan_id)} · ${esc(clinicEntitlement.status)} · ${clinicEntitlement.active_staff || members.filter(m => m.active).length}/${clinicEntitlement.max_staff || '∞'} staff</span>` : ''}
+            ${isOwner() ? `<a href="./owner.html" class="btn teal" style="text-decoration:none">Open Owner Panel</a>` : ''}
             <button type="button" class="btn primary" onclick="window.ClinicOSCloud.forceSyncNow()">Sync Now</button>
             <button type="button" class="btn" onclick="window.ClinicOSCloud.openClinicOnboardingModal()">+ New Clinic</button>
             <button type="button" class="btn" onclick="window.ClinicOSCloud.openConnectionModal()">Connection</button>

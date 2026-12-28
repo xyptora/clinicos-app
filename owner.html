@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClinicOS — Owner Control Panel</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2324213b'/%3E%3Crect x='27' y='15' width='10' height='34' rx='5' fill='%238274ff'/%3E%3Crect x='15' y='27' width='34' height='10' rx='5' fill='%23ff8eae'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f7f6ff;--card:#fff;--ink:#25233a;--muted:#706d86;--line:#e7e3f4;
+  --accent:#6657e8;--accent-dark:#4e40c4;--teal:#0c8a83;--green:#16845d;
+  --red:#c43d4d;--amber:#b46b0e;--soft:#f0edff;--nav:#24213b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 8% 4%,#fff0f5 0,transparent 26%),radial-gradient(circle at 92% 0%,#e9e5ff 0,transparent 28%),var(--bg);color:var(--ink);font:14px Inter,system-ui,-apple-system,Arial,sans-serif;min-height:100vh}
+.top{position:sticky;top:0;z-index:10;background:#ffffffe8;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.4px}
+.brand i{width:11px;height:11px;border-radius:4px;background:#ff8eae;display:inline-block;box-shadow:0 2px 0 #d65f84}
+.brand small{font-size:10px;font-weight:700;background:#e4f8f3;color:#0c7566;padding:3px 9px;border-radius:999px;letter-spacing:.4px;text-transform:uppercase}
+.wrap{max-width:1280px;margin:0 auto;padding:20px}
+.hero{background:linear-gradient(120deg,#eeeaff,#fff0f5 55%,#e3faf3);border:1px solid #e7e0fa;border-radius:22px;padding:20px 22px;margin-bottom:16px;box-shadow:0 5px 0 #ded8f1;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hero h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.4px}
+.hero p{margin:0;font-size:13px;color:#5c5874}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.metric,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:0 5px 0 #eae6f5,0 12px 26px #2920440a}
+.metric:nth-child(1){border-top:3px solid #8b7cf6}.metric:nth-child(2){border-top:3px solid #68cbb5}.metric:nth-child(3){border-top:3px solid #ff9bb5}.metric:nth-child(4){border-top:3px solid #f2c66d}
+.metric label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.35px}
+.metric b{display:block;font-size:24px;margin:8px 0 2px;overflow-wrap:anywhere}
+.panel{margin-bottom:16px}
+.panel h2{margin:0 0 6px;font-size:17px;letter-spacing:-.3px}
+.panel h3{margin:0 0 10px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #ded9f3;border-radius:12px;background:linear-gradient(180deg,#fff,#f1efff);color:#373250;padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 3px 0 #d9d3ef;min-height:36px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d9d3ef}
+.btn.primary{background:linear-gradient(180deg,#8274ff,#6657e8);border-color:#5b4bd4;color:#fff;box-shadow:0 3px 0 #4939bd}
+.btn.teal{background:linear-gradient(180deg,#18b4aa,#0c8a83);border-color:#0b7c76;color:#fff;box-shadow:0 3px 0 #096863}
+.btn.danger{color:var(--red)}
+.btn.active{background:var(--soft);border-color:#9e92f5;color:var(--accent-dark)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea{width:100%;border:1px solid #dfdbee;border-radius:11px;padding:9px 11px;font:inherit;font-size:13px;color:var(--ink);background:#fff}
+.clinic-sel{width:auto;min-height:34px;padding:5px 10px;border-radius:999px;font-size:12px}
+label.fld{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:0 0 5px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.wide{grid-column:1/-1}
+.tabs{display:inline-flex;gap:5px;background:#efeafd;padding:4px;border-radius:13px;margin-bottom:14px;flex-wrap:wrap;max-width:100%;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:8px 13px;border-radius:9px;font-weight:600;font-size:12px;color:#5c567a;cursor:pointer;white-space:nowrap}
+.tabs button.active{background:#fff;color:var(--ink);box-shadow:0 2px 6px #281e5016}
+.table-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:middle}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.3px;background:#faf9ff}
+.badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.35px}
+.badge.owner{background:#f0eaff;color:#5944d6}
+.badge.manager{background:#e4f8f3;color:#0c7566}
+.badge.doctor{background:#e8f0ff;color:#2459b8}
+.badge.reception{background:#fff1e6;color:#b85a18}
+.badge.staff{background:#eef2f7;color:#4a586a}
+.badge.active{background:#e7f7ef;color:#147a55}
+.badge.trial{background:#fff5e0;color:#9d620a}
+.badge.suspended,.badge.inactive{background:#ffedf0;color:#b42339}
+.perm-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}
+.perm-group{background:#f9f8ff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.perm-group h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.35px;color:#5b547c}
+.perm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chip{display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #e1dcf2;background:#fff;border-radius:10px;font-size:12px;cursor:pointer;min-height:36px}
+.chip input{width:auto;min-height:auto;margin:0;accent-color:var(--accent)}
+.chip.on{background:var(--soft);border-color:#a69bff;color:#2e2666;font-weight:600}
+.chip.locked{opacity:.52;cursor:not-allowed;background:#f7f6fa}
+.audit-item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.audit-item:last-child{border:0}
+.auth-box{width:min(430px,100%);background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 12px 0 #e9e6f5,0 24px 60px #2018361c;margin:52px auto}
+.msg-err{background:#fff0f2;color:#b42339;border:1px solid #f7c7d0;border-radius:10px;padding:9px 11px;font-size:12px;margin:10px 0}
+.msg-ok{background:#e8f8f2;color:#0f6f4c;border:1px solid #b5e8d4;border-radius:10px;padding:9px 11px;font-size:12px;margin:10px 0}
+.warn{background:#fff8eb;border:1px solid #f4d18c;color:#8a5308;border-radius:12px;padding:11px 13px;font-size:12px;margin-bottom:14px;line-height:1.5}
+.small{font-size:12px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:26px}
+.toast{position:fixed;right:16px;bottom:16px;background:var(--nav);color:#fff;padding:10px 14px;border-radius:12px;font-size:12px;z-index:200;box-shadow:0 10px 28px #0004;opacity:0;transform:translateY(8px);transition:.2s;max-width:340px}
+.toast.show{opacity:1;transform:translateY(0)}.toast.err{background:#b42339}.toast.ok{background:#127858}
+.plan-pill-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.feat-tag{font-size:11px;padding:4px 9px;border-radius:999px;background:#f1efff;color:#4a3cc2;font-weight:600}
+.feat-tag.locked{background:#f3f4f6;color:#8a94a6;text-decoration:line-through}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.perm-groups{grid-template-columns:1fr}}
+@media(max-width:650px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:1fr}.wide{grid-column:auto}.perm-grid{grid-template-columns:1fr}.wrap{padding:12px}.hero{padding:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i> ClinicOS <small>Owner Panel</small></div>
+  <div class="actions" id="topActions">
+    <a class="btn primary" href="./index.html">Open Clinic App</a>
+  </div>
+</header>
+<main class="wrap" id="app"><div class="empty">Loading Clinic Owner Panel…</div></main>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script src="./supabase-config.js?v=7"></script>
+<script>
+(function () {
+  'use strict';
+
+  const ROLE_LABELS = { owner: 'Owner', manager: 'Manager', doctor: 'Doctor', reception: 'Reception', staff: 'Staff' };
+  const PAGE_LABELS = {
+    'Overview': 'Overview',
+    'Owner Command': 'Owner Command',
+    'Growth Engine': 'Growth Engine',
+    'Patients': 'Patients',
+    'Appointments': 'Appointments',
+    'Clinical': 'Clinical Records',
+    'Documents': 'Document Centre',
+    'Prescriptions': 'Prescriptions',
+    'Calendar': 'Doctor Calendar',
+    'Queue': 'OPD Queue',
+    'CRM': 'Patient CRM',
+    'AI Desk': 'AI Desk',
+    'Inventory': 'Inventory',
+    'Website': 'Mini Website',
+    'Services': 'Services',
+    'Staff': 'Staff',
+    'Tasks & SOPs': 'Tasks & SOPs',
+    'Billing': 'Billing',
+    'Expenses': 'Expenses',
+    'Day Closing': 'Day Closing',
+    'Reports': 'Reports',
+    'Settings': 'Settings & Backup'
+  };
+  const ALL_PAGES = Object.keys(PAGE_LABELS);
+  const PAGE_GROUPS = [
+    { name: 'Executive & Growth', pages: ['Overview', 'Owner Command', 'Growth Engine', 'Reports', 'AI Desk', 'Website'] },
+    { name: 'Clinical & Patients', pages: ['Patients', 'Appointments', 'Calendar', 'Queue', 'Clinical', 'Prescriptions', 'Documents'] },
+    { name: 'Front Desk & Operations', pages: ['CRM', 'Inventory', 'Services', 'Staff', 'Tasks & SOPs'] },
+    { name: 'Finance & Admin', pages: ['Billing', 'Expenses', 'Day Closing', 'Settings'] }
+  ];
+  const DEFAULT_ROLE_PAGES = {
+    owner: ALL_PAGES.slice(),
+    manager: ['Overview', 'Patients', 'Appointments', 'Calendar', 'Queue', 'CRM', 'Inventory', 'Services', 'Staff', 'Tasks & SOPs', 'Billing', 'Expenses', 'Day Closing', 'Reports'],
+    doctor: ['Overview', 'Patients', 'Appointments', 'Clinical', 'Documents', 'Prescriptions', 'Calendar', 'Queue', 'Tasks & SOPs'],
+    reception: ['Overview', 'Patients', 'Appointments', 'Calendar', 'Queue', 'CRM', 'Billing', 'Tasks & SOPs'],
+    staff: ['Overview', 'Queue', 'Tasks & SOPs', 'Inventory', 'Services']
+  };
+  const DOC_KEYS = ['profile', 'website', 'growthTargets'];
+  const COLLECTIONS = [
+    'patients', 'staff', 'services', 'appointments', 'tasks',
+    'bills', 'expenses', 'sops', 'dayClosings', 'clinicalRecords',
+    'prescriptions', 'leads', 'queue', 'campaigns', 'consents',
+    'inventory', 'documents', 'staffLeaves', 'waitlist', 'contactLogs'
+  ];
+
+  let sb = null;
+  let session = null;
+  let ownerClinics = [];
+  let activeClinic = null;
+  let entitlement = null;
+  let profileDoc = {};
+  let rolePerms = null;
+  let members = [];
+  let invites = [];
+  let auditLogs = [];
+  let patients = [];
+  let consents = [];
+  let tab = 'overview'; // overview | staff | permissions | audit | privacy
+  let permMode = 'role'; // role | member
+  let permRole = 'manager';
+  let permMemberId = '';
+  let auditFilter = '';
+  let rtChannel = null;
+  let permsSchemaReady = true;
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = id => document.getElementById(id);
+
+  let toastTimer = null;
+  function toast(msg, kind) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show ' + (kind || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast'; }, 3400);
+  }
+
+  function getUnlockedPages() {
+    if (!entitlement) return ALL_PAGES.slice();
+    if (entitlement.is_active === false || entitlement.status === 'suspended') return [];
+    return Array.isArray(entitlement.unlocked_pages) ? entitlement.unlocked_pages.filter(p => ALL_PAGES.includes(p)) : ALL_PAGES.slice();
+  }
+
+  function getRolePages(role) {
+    if (role === 'owner') return getUnlockedPages();
+    const custom = rolePerms && Array.isArray(rolePerms[role]) ? rolePerms[role].filter(p => ALL_PAGES.includes(p)) : null;
+    return custom || (DEFAULT_ROLE_PAGES[role] ? DEFAULT_ROLE_PAGES[role].slice() : []);
+  }
+
+  function renderTop() {
+    const switcher = ownerClinics.length > 1 && activeClinic
+      ? `<select class="clinic-sel" aria-label="Switch clinic" onchange="OwnerApp.switchClinic(this.value)">${ownerClinics.map(m => `<option value="${esc(m.clinic_id)}" ${m.clinic_id === activeClinic.id ? 'selected' : ''}>${esc(m.clinics?.name || 'Clinic')}</option>`).join('')}</select>`
+      : '';
+    $('topActions').innerHTML = `
+      ${switcher}
+      ${session ? `<button type="button" class="btn" onclick="OwnerApp.refresh()">Refresh</button>` : ''}
+      <a class="btn primary" href="./index.html">Open Clinic App</a>
+      ${session ? `<button type="button" class="btn danger" onclick="OwnerApp.signOut()">Sign Out</button>` : ''}
+    `;
+  }
+
+  function renderAuth(notice) {
+    renderTop();
+    $('app').innerHTML = `
+      <form class="auth-box" id="ownerLoginForm">
+        <div class="brand" style="margin-bottom:8px"><i></i> ClinicOS <small>Owner Panel</small></div>
+        <h2 style="margin:6px 0 4px">Clinic Owner Sign In</h2>
+        <p class="small" style="margin:0 0 14px">Manage your clinic profile, staff invites, role permissions, custom member access, audit logs &amp; backups.</p>
+        ${notice || ''}
+        <div id="ownerAuthMsg"></div>
+        <div style="margin-bottom:12px">
+          <label class="fld">Owner Email</label>
+          <input id="ownerEmail" type="email" placeholder="owner@clinic.com" required autocomplete="email">
+        </div>
+        <div style="margin-bottom:14px">
+          <label class="fld">Password</label>
+          <input id="ownerPass" type="password" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn primary" style="width:100%" id="ownerLoginBtn">Sign In to Owner Panel</button>
+        <div style="text-align:center;margin-top:12px">
+          <span class="small">Forgot password? Check Supabase Dashboard → Authentication → Users.</span>
+        </div>
+      </form>
+    `;
+    $('ownerLoginForm').onsubmit = async e => {
+      e.preventDefault();
+      const btn = $('ownerLoginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: $('ownerEmail').value.trim(),
+        password: $('ownerPass').value
+      });
+      btn.disabled = false;
+      btn.textContent = 'Sign In to Owner Panel';
+      if (error) {
+        $('ownerAuthMsg').innerHTML = `<div class="msg-err">${esc(error.message)}</div>`;
+        return;
+      }
+      session = data.session;
+      await loadOwnerClinics();
+    };
+  }
+
+  function renderNoAccess() {
+    renderTop();
+    $('app').innerHTML = `
+      <section class="panel" style="max-width:600px;margin:40px auto;text-align:center">
+        <h2>Owner Access Required</h2>
+        <p class="small">You are signed in as <b>${esc(session?.user?.email || '')}</b>, which does not have an active <b>Owner</b> role in any clinic workspace.</p>
+        <p class="small">To open your assigned clinic dashboard, go to the main Clinic App. To create a new clinic as Owner, sign in to the Clinic App and create a workspace.</p>
+        <div class="actions" style="justify-content:center;margin-top:16px">
+          <a class="btn primary" href="./index.html">Open Clinic App</a>
+          <button type="button" class="btn danger" onclick="OwnerApp.signOut()">Sign Out</button>
+        </div>
+      </section>
+    `;
+  }
+
+  async function loadOwnerClinics(preferredId) {
+    renderTop();
+    $('app').innerHTML = `<div class="empty">Loading your clinic(s)…</div>`;
+    const { data, error } = await sb
+      .from('clinic_members')
+      .select('id, clinic_id, role, full_name, email, active, clinics(id, name, city, phone)')
+      .eq('user_id', session.user.id)
+      .eq('role', 'owner')
+      .eq('active', true)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      $('app').innerHTML = `<section class="panel"><div class="msg-err">${esc(error.message)}</div></section>`;
+      return;
+    }
+    ownerClinics = data || [];
+    if (!ownerClinics.length) {
+      activeClinic = null;
+      renderNoAccess();
+      return;
+    }
+    const saved = preferredId || localStorage.getItem('clinicos_sb_active_clinic_v1');
+    const chosen = ownerClinics.find(m => m.clinic_id === saved) || ownerClinics[0];
+    activeClinic = chosen.clinics || { id: chosen.clinic_id, name: 'ClinicOS Clinic' };
+    localStorage.setItem('clinicos_sb_active_clinic_v1', activeClinic.id);
+    await loadClinicData();
+    attachRealtime();
+  }
+
+  async function loadClinicData() {
+    if (!activeClinic) return;
+    const cid = activeClinic.id;
+
+    let memRes = await sb
+      .from('clinic_members')
+      .select('id, user_id, email, full_name, role, active, allowed_pages, created_at')
+      .eq('clinic_id', cid)
+      .order('created_at', { ascending: true });
+    if (memRes.error && /allowed_pages/i.test(memRes.error.message || '')) {
+      permsSchemaReady = false;
+      memRes = await sb
+        .from('clinic_members')
+        .select('id, user_id, email, full_name, role, active, created_at')
+        .eq('clinic_id', cid)
+        .order('created_at', { ascending: true });
+    }
+
+    const [docsRes, invRes, audRes, entRes, ptRes, conRes] = await Promise.all([
+      sb.from('clinic_documents').select('doc_key, data').eq('clinic_id', cid),
+      sb.from('clinic_invites').select('id, email, full_name, role, status, expires_at, created_at').eq('clinic_id', cid).eq('status', 'pending').order('created_at', { ascending: false }),
+      sb.from('audit_logs').select('id, actor_name, actor_role, action, summary, created_at').eq('clinic_id', cid).order('created_at', { ascending: false }).limit(50),
+      sb.rpc('get_clinic_entitlement', { p_clinic_id: cid }),
+      sb.from('clinic_records').select('record_id, data').eq('clinic_id', cid).eq('collection', 'patients').is('deleted_at', null),
+      sb.from('clinic_records').select('record_id, data').eq('clinic_id', cid).eq('collection', 'consents').is('deleted_at', null)
+    ]);
+
+    members = memRes.data || [];
+    invites = invRes.data || [];
+    auditLogs = audRes.data || [];
+    entitlement = (!entRes.error && entRes.data) ? entRes.data : null;
+    patients = (ptRes.data || []).map(r => r.data).filter(Boolean);
+    consents = (conRes.data || []).map(r => r.data).filter(Boolean);
+
+    profileDoc = { clinic: activeClinic.name, city: activeClinic.city || '', phone: activeClinic.phone || '', owner: '' };
+    rolePerms = null;
+    for (const row of docsRes.data || []) {
+      if (row.doc_key === 'profile' && row.data) profileDoc = { ...profileDoc, ...row.data };
+      if (row.doc_key === 'permissions' && row.data) rolePerms = row.data;
+    }
+
+    renderDashboard();
+  }
+
+  function detachRealtime() {
+    if (rtChannel && sb) sb.removeChannel(rtChannel);
+    rtChannel = null;
+  }
+
+  function attachRealtime() {
+    detachRealtime();
+    if (!sb || !activeClinic) return;
+    const cid = activeClinic.id;
+    rtChannel = sb.channel(`clinicos-owner-${cid}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_members', filter: `clinic_id=eq.${cid}` }, () => loadClinicData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_invites', filter: `clinic_id=eq.${cid}` }, () => loadClinicData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_documents', filter: `clinic_id=eq.${cid}` }, () => loadClinicData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_entitlements', filter: `clinic_id=eq.${cid}` }, () => { toast('Plan updated live!'); loadClinicData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'plans' }, () => loadClinicData())
+      .subscribe();
+  }
+
+  function renderDashboard() {
+    renderTop();
+    const activeCount = members.filter(m => m.active).length;
+    const maxStaff = entitlement?.max_staff || '∞';
+    const planName = entitlement?.plan_name || 'Pro';
+    const planStatus = entitlement?.status || 'active';
+    const unlocked = getUnlockedPages();
+    const suspended = entitlement && entitlement.is_active === false;
+
+    $('app').innerHTML = `
+      <section class="hero">
+        <div>
+          <span class="badge ${esc(planStatus)}">${esc(planName)} · ${esc(planStatus)}</span>
+          <h1>${esc(profileDoc.clinic || activeClinic.name)}</h1>
+          <p>${esc(profileDoc.city || 'Clinic Workspace')}${profileDoc.phone ? ' · ' + esc(profileDoc.phone) : ''} — Full Owner control over staff, permissions &amp; privacy.</p>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href="./index.html">Open Clinic Dashboard</a>
+          <button type="button" class="btn teal" onclick="OwnerApp.downloadBackup()">Download Backup</button>
+        </div>
+      </section>
+
+      ${suspended ? `<div class="warn" style="background:#fff0f2;border-color:#f7c7d0;color:#b42339"><b>Subscription ${esc(planStatus === 'suspended' ? 'suspended' : 'expired')}:</b> Your clinic modules are currently paused. You can still download your JSON backup or contact the platform admin to renew.</div>` : ''}
+
+      <div class="metrics">
+        <div class="metric"><label>Active Plan</label><b>${esc(planName)}</b><span class="small">${entitlement?.valid_until ? 'Valid till ' + esc(entitlement.valid_until.slice(0, 10)) : 'No expiry set'}</span></div>
+        <div class="metric"><label>Active Staff / Seats</label><b>${activeCount} / ${esc(maxStaff)}</b><span class="small">${members.length} total team accounts</span></div>
+        <div class="metric"><label>Unlocked Features</label><b>${unlocked.length} / 22</b><span class="small">${22 - unlocked.length > 0 ? (22 - unlocked.length) + ' locked by plan' : 'Full access unlocked'}</span></div>
+        <div class="metric"><label>Pending Invites</label><b>${invites.length}</b><span class="small">${patients.length} registered patients</span></div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="${tab === 'overview' ? 'active' : ''}" onclick="OwnerApp.setTab('overview')">Clinic &amp; Plan</button>
+        <button type="button" class="${tab === 'staff' ? 'active' : ''}" onclick="OwnerApp.setTab('staff')">Staff &amp; Invites (${members.length})</button>
+        <button type="button" class="${tab === 'permissions' ? 'active' : ''}" onclick="OwnerApp.setTab('permissions')">Feature Permissions</button>
+        <button type="button" class="${tab === 'audit' ? 'active' : ''}" onclick="OwnerApp.setTab('audit')">Audit Log (${auditLogs.length})</button>
+        <button type="button" class="${tab === 'privacy' ? 'active' : ''}" onclick="OwnerApp.setTab('privacy')">Privacy &amp; Backup</button>
+      </div>
+
+      ${tab === 'overview' ? renderOverviewTab() : tab === 'staff' ? renderStaffTab() : tab === 'permissions' ? renderPermissionsTab() : tab === 'audit' ? renderAuditTab() : renderPrivacyTab()}
+    `;
+  }
+
+  function renderOverviewTab() {
+    const unlockedSet = new Set(getUnlockedPages());
+    return `
+      <div class="grid">
+        <section class="panel">
+          <h2>Clinic Profile</h2>
+          <p class="small" style="margin:0 0 12px">Changes sync live to every staff member's dashboard and print headers.</p>
+          <div class="form">
+            <div><label class="fld">Clinic Name *</label><input id="opClinic" value="${esc(profileDoc.clinic || '')}"></div>
+            <div><label class="fld">Owner / Administrator</label><input id="opOwner" value="${esc(profileDoc.owner || '')}"></div>
+            <div><label class="fld">Phone</label><input id="opPhone" value="${esc(profileDoc.phone || '')}"></div>
+            <div><label class="fld">City</label><input id="opCity" value="${esc(profileDoc.city || '')}"></div>
+            <div class="wide"><button type="button" class="btn primary" onclick="OwnerApp.saveProfile()">Save Clinic Profile</button></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Your Plan Modules</h2>
+          <p class="small" style="margin:0 0 8px">Active Plan: <b>${esc(entitlement?.plan_name || 'Pro')}</b>${entitlement?.is_custom ? ' (Custom Override)' : ''}. You can assign any unlocked module below to your team.</p>
+          <div class="plan-pill-list">
+            ${ALL_PAGES.map(p => {
+              const ok = unlockedSet.has(p);
+              return `<span class="feat-tag ${ok ? '' : 'locked'}">${ok ? '✓ ' : '🔒 '}${esc(PAGE_LABELS[p])}</span>`;
+            }).join('')}
+          </div>
+          <div class="actions" style="margin-top:16px">
+            <button type="button" class="btn primary" onclick="OwnerApp.setTab('permissions')">Assign Features to Staff →</button>
+            <button type="button" class="btn" onclick="OwnerApp.setTab('staff')">Invite Team Member →</button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderStaffTab() {
+    const memberRows = members.map(m => {
+      const isSelf = m.user_id === session.user.id;
+      const isCustom = Array.isArray(m.allowed_pages);
+      const countText = m.role === 'owner'
+        ? 'All unlocked'
+        : isCustom ? `${m.allowed_pages.length} custom` : `${getRolePages(m.role).length} (role default)`;
+      return `<tr>
+        <td><b>${esc(m.full_name || '—')}</b>${isSelf ? ' <span class="badge owner">You</span>' : ''}</td>
+        <td>${esc(m.email)}</td>
+        <td>${isSelf
+          ? `<span class="badge owner">Owner</span>`
+          : `<select style="min-width:120px" onchange="OwnerApp.updateRole('${esc(m.id)}', this.value)">
+              ${['owner', 'manager', 'doctor', 'reception', 'staff'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${ROLE_LABELS[r]}</option>`).join('')}
+            </select>`}</td>
+        <td><span class="badge ${m.active ? 'active' : 'inactive'}">${m.active ? 'Active' : 'Inactive'}</span></td>
+        <td>${esc(countText)}</td>
+        <td class="actions">
+          ${m.role !== 'owner' ? `<button type="button" class="btn" onclick="OwnerApp.jumpToMemberPerms('${esc(m.id)}')">Edit Features</button>` : ''}
+          ${!isSelf ? `<button type="button" class="btn ${m.active ? 'danger' : ''}" onclick="OwnerApp.toggleActive('${esc(m.id)}', ${!m.active})">${m.active ? 'Deactivate' : 'Reactivate'}</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+
+    const inviteRows = invites.map(i => `<tr>
+      <td><b>${esc(i.email)}</b></td>
+      <td>${esc(i.full_name || '—')}</td>
+      <td><span class="badge ${esc(i.role)}">${esc(ROLE_LABELS[i.role] || i.role)}</span></td>
+      <td>${esc((i.expires_at || '').slice(0, 10))}</td>
+      <td class="actions">
+        <button type="button" class="btn" onclick="OwnerApp.copyInvite('${esc(i.email)}','${esc(i.role)}')">Copy Invite (WhatsApp)</button>
+        <button type="button" class="btn danger" onclick="OwnerApp.revokeInvite('${esc(i.id)}')">Revoke</button>
+      </td>
+    </tr>`).join('');
+
+    return `
+      <section class="panel">
+        <h2>Invite New Team Member</h2>
+        <p class="small" style="margin:0 0 12px">Create an invite, then tap <b>Copy Invite</b> and send via WhatsApp/SMS. When they create an account with that exact email, they auto-join with the assigned role &amp; permissions.</p>
+        <div class="form">
+          <div><label class="fld">Staff Email *</label><input id="oiEmail" type="email" placeholder="doctor@clinic.com"></div>
+          <div><label class="fld">Full Name</label><input id="oiName" placeholder="Dr. Meera Sharma"></div>
+          <div><label class="fld">Role</label>
+            <select id="oiRole">
+              <option value="manager">Manager</option>
+              <option value="doctor">Doctor</option>
+              <option value="reception">Reception</option>
+              <option value="staff" selected>Staff</option>
+              <option value="owner">Co-Owner</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end"><button type="button" class="btn primary" style="width:100%" onclick="OwnerApp.createInvite()">Create Team Invite</button></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Team Members (${members.length})</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Features</th><th>Actions</th></tr></thead>
+          <tbody>${memberRows || '<tr><td colspan="6" class="empty">No members yet.</td></tr>'}</tbody>
+        </table></div>
+      </section>
+
+      <section class="panel">
+        <h2>Pending Invites (${invites.length})</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Expires</th><th>Actions</th></tr></thead>
+          <tbody>${inviteRows || '<tr><td colspan="5" class="empty">No pending invites.</td></tr>'}</tbody>
+        </table></div>
+      </section>
+    `;
+  }
+
+  function buildPermGroups(selectedSet, prefix) {
+    const unlockedSet = new Set(getUnlockedPages());
+    return `<div class="perm-groups">${PAGE_GROUPS.map(g => `
+      <div class="perm-group">
+        <h4>${esc(g.name)}</h4>
+        <div class="perm-grid">
+          ${g.pages.map(p => {
+            const ok = unlockedSet.has(p);
+            const on = ok && selectedSet.has(p);
+            const id = `${prefix}_${p.replace(/[^a-z0-9]/gi, '_')}`;
+            return `<label class="chip ${on ? 'on' : ''} ${ok ? '' : 'locked'}" for="${id}" title="${ok ? '' : 'Locked by clinic plan'}">
+              <input type="checkbox" id="${id}" data-page="${esc(p)}" ${on ? 'checked' : ''} ${ok ? '' : 'disabled'} onchange="this.closest('.chip').classList.toggle('on', this.checked)">
+              <span>${ok ? '' : '🔒 '}${esc(PAGE_LABELS[p])}</span>
+            </label>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('')}</div>`;
+  }
+
+  function renderPermissionsTab() {
+    const editableRoles = ['manager', 'doctor', 'reception', 'staff'];
+    const nonOwners = members.filter(m => m.role !== 'owner');
+    if (permMode === 'member' && (!permMemberId || !nonOwners.some(m => m.id === permMemberId))) {
+      permMemberId = nonOwners[0]?.id || '';
+    }
+    const selMember = nonOwners.find(m => m.id === permMemberId) || null;
+    const isCustom = !!(selMember && Array.isArray(selMember.allowed_pages));
+    const currentSet = new Set(
+      permMode === 'role'
+        ? getRolePages(permRole)
+        : (isCustom ? selMember.allowed_pages : getRolePages(selMember?.role || 'staff'))
+    );
+
+    return `
+      <section class="panel">
+        <div class="row" style="margin-bottom:10px">
+          <div>
+            <h2>Feature Access &amp; Permissions</h2>
+            <p class="small" style="margin:0">Control exactly which modules each role or specific person sees. Changes apply <b>live in real time</b> on their screen and in database RLS.</p>
+          </div>
+          <span class="badge owner">Owner: All unlocked</span>
+        </div>
+        ${!permsSchemaReady ? `<div class="warn">Run <code>supabase/migration_permissions.sql</code> in Supabase SQL Editor first to enable persistent permissions.</div>` : ''}
+        <div class="tabs">
+          <button type="button" class="${permMode === 'role' ? 'active' : ''}" onclick="OwnerApp.setPermMode('role')">Role Defaults</button>
+          <button type="button" class="${permMode === 'member' ? 'active' : ''}" onclick="OwnerApp.setPermMode('member')">Specific Staff Member</button>
+        </div>
+        ${permMode === 'role' ? `
+          <div class="row" style="margin-bottom:8px">
+            <div class="actions">
+              ${editableRoles.map(r => `<button type="button" class="btn ${permRole === r ? 'active' : ''}" onclick="OwnerApp.setPermRole('${r}')">${ROLE_LABELS[r]}</button>`).join('')}
+            </div>
+            <div class="actions">
+              <button type="button" class="btn" onclick="OwnerApp.toggleAllChips(true)">Select All Unlocked</button>
+              <button type="button" class="btn" onclick="OwnerApp.toggleAllChips(false)">Clear All</button>
+              <button type="button" class="btn" onclick="OwnerApp.resetRoleDefault()">Reset Default</button>
+            </div>
+          </div>
+          ${buildPermGroups(currentSet, 'opRole')}
+          <button type="button" class="btn primary" onclick="OwnerApp.saveRolePerms()">Save ${ROLE_LABELS[permRole]} Permissions &amp; Sync Live</button>
+        ` : (nonOwners.length ? `
+          <div class="row" style="margin-bottom:8px">
+            <div style="min-width:250px;flex:1;max-width:380px">
+              <label class="fld">Select Team Member</label>
+              <select onchange="OwnerApp.setPermMember(this.value)">
+                ${nonOwners.map(m => `<option value="${esc(m.id)}" ${m.id === permMemberId ? 'selected' : ''}>${esc(m.full_name || m.email)} · ${ROLE_LABELS[m.role]}${Array.isArray(m.allowed_pages) ? ' (Custom)' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div class="actions" style="align-self:flex-end">
+              <button type="button" class="btn" onclick="OwnerApp.toggleAllChips(true)">Select All Unlocked</button>
+              <button type="button" class="btn" onclick="OwnerApp.toggleAllChips(false)">Clear All</button>
+              ${isCustom ? `<button type="button" class="btn" onclick="OwnerApp.clearMemberOverride('${esc(selMember.id)}')">Use ${ROLE_LABELS[selMember.role]} Default</button>` : ''}
+            </div>
+          </div>
+          <p class="small">Currently using: <b>${isCustom ? 'Custom assigned features' : ROLE_LABELS[selMember.role] + ' role default'}</b>.</p>
+          ${buildPermGroups(currentSet, 'opMem')}
+          <button type="button" class="btn primary" onclick="OwnerApp.saveMemberPerms('${esc(selMember.id)}')">Save Features for ${esc(selMember.full_name || selMember.email)}</button>
+        ` : `<div class="empty">No non-owner staff members yet. Go to <b>Staff &amp; Invites</b> to invite your team first.</div>`)}
+      </section>
+    `;
+  }
+
+  function renderAuditTab() {
+    const q = auditFilter.trim().toLowerCase();
+    const list = auditLogs.filter(a => !q || `${a.actor_name} ${a.actor_role} ${a.summary} ${a.action}`.toLowerCase().includes(q));
+    return `
+      <section class="panel">
+        <div class="row" style="margin-bottom:12px">
+          <div><h2>Audit Activity Log</h2><div class="small">Immutable log of recent clinic changes, invites, role updates &amp; privacy exports.</div></div>
+          <div style="min-width:220px"><input type="search" placeholder="Filter by staff or action…" value="${esc(auditFilter)}" oninput="OwnerApp.setAuditFilter(this.value)"></div>
+        </div>
+        <div style="max-height:520px;overflow:auto">
+          ${list.length ? list.map(a => `<div class="audit-item">
+            <div><b>${esc(a.actor_name || 'System')}</b> <span class="badge ${esc(a.actor_role || 'staff')}">${esc(a.actor_role || '')}</span> — ${esc(a.summary || a.action)}</div>
+            <span class="small" style="white-space:nowrap">${esc(new Date(a.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span>
+          </div>`).join('') : '<div class="empty">No audit activity matches.</div>'}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderPrivacyTab() {
+    const ptOpts = patients.length
+      ? patients.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.phone ? ' · ' + esc(p.phone) : ''}</option>`).join('')
+      : '<option value="">No patients yet</option>';
+    const conRows = consents.slice().reverse().slice(0, 15).map(c => `<tr>
+      <td>${esc((c.recordedAt || '').slice(0, 16).replace('T', ' '))}</td>
+      <td><b>${esc(c.patient || '')}</b></td>
+      <td>${esc(c.purpose || '')}</td>
+      <td><span class="badge ${c.status === 'Granted' ? 'active' : 'suspended'}">${esc(c.status || '')}</span></td>
+      <td>${esc(c.recordedBy || '')}</td>
+    </tr>`).join('');
+    return `
+      <div class="grid">
+        <section class="panel">
+          <h2>DPDP Consent &amp; Patient Rights</h2>
+          <p class="small" style="margin:0 0 12px">Record consent/withdrawal, export a single patient's complete JSON bundle, or permanently erase a patient's personal data.</p>
+          <div class="form">
+            <div><label class="fld">Patient</label><select id="opPt">${ptOpts}</select></div>
+            <div><label class="fld">Purpose</label>
+              <select id="opPurpose">
+                <option>Digital health records &amp; care</option>
+                <option>Appointment reminders (SMS/WhatsApp/Email)</option>
+                <option>Follow-up communication</option>
+                <option>Health updates &amp; campaigns</option>
+              </select>
+            </div>
+            <div><label class="fld">Status</label><select id="opStatus"><option value="Granted">Granted</option><option value="Withdrawn">Withdrawn</option></select></div>
+            <div><label class="fld">Notes</label><input id="opNote" placeholder="Signed notice v1"></div>
+            <div class="wide actions">
+              <button type="button" class="btn primary" onclick="OwnerApp.saveConsent()">Save Consent</button>
+              <button type="button" class="btn" onclick="OwnerApp.exportPatient()">Export Patient JSON</button>
+              <button type="button" class="btn danger" onclick="OwnerApp.erasePatient()">Erase Patient Data</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Clinic Backup &amp; Security</h2>
+          <p class="small">Download a complete JSON snapshot of all 20 clinic collections &amp; settings directly from Supabase.</p>
+          <div class="actions" style="margin:12px 0">
+            <button type="button" class="btn teal" onclick="OwnerApp.downloadBackup()">Download Full JSON Backup</button>
+          </div>
+          <div class="small" style="line-height:1.6">
+            • <b>Password resets (No SMTP):</b> Reset staff passwords in <a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/auth/users" target="_blank" rel="noopener">Supabase Auth Users</a>.<br>
+            • <b>Database backups:</b> Manage scheduled daily backups in <a href="https://supabase.com/dashboard/project/vabgvxlvnaswlvsytesk/database/backups/scheduled" target="_blank" rel="noopener">Supabase Backups</a>.<br>
+            • <b>Note:</b> Always review legal retention rules before erasing clinical or billing records.
+          </div>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Consent Log (${consents.length})</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Patient</th><th>Purpose</th><th>Status</th><th>Recorded By</th></tr></thead>
+          <tbody>${conRows || '<tr><td colspan="5" class="empty">No consent entries yet.</td></tr>'}</tbody>
+        </table></div>
+      </section>
+    `;
+  }
+
+  function readSelectedPages() {
+    return Array.from(document.querySelectorAll('#app input[data-page]:checked'))
+      .map(el => el.dataset.page)
+      .filter(p => ALL_PAGES.includes(p));
+  }
+
+  async function saveProfile() {
+    const next = {
+      clinic: $('opClinic').value.trim(),
+      owner: $('opOwner').value.trim(),
+      phone: $('opPhone').value.trim(),
+      city: $('opCity').value.trim()
+    };
+    if (!next.clinic) { toast('Clinic name is required.', 'err'); return; }
+    const [dRes, cRes] = await Promise.all([
+      sb.from('clinic_documents').upsert({
+        clinic_id: activeClinic.id, doc_key: 'profile', data: next,
+        updated_by: session.user.id, updated_by_name: next.owner || session.user.email
+      }, { onConflict: 'clinic_id,doc_key' }),
+      sb.from('clinics').update({ name: next.clinic, city: next.city, phone: next.phone }).eq('id', activeClinic.id)
+    ]);
+    if (dRes.error || cRes.error) { toast((dRes.error || cRes.error).message, 'err'); return; }
+    profileDoc = next;
+    activeClinic.name = next.clinic;
+    toast('Clinic profile saved & synced live!', 'ok');
+    await loadClinicData();
+  }
+
+  async function createInvite() {
+    const email = $('oiEmail').value.trim().toLowerCase();
+    const fullName = $('oiName').value.trim();
+    const role = $('oiRole').value;
+    if (!email || !email.includes('@')) { toast('Enter a valid email address.', 'err'); return; }
+    const { error } = await sb.from('clinic_invites').insert({
+      clinic_id: activeClinic.id, email, full_name: fullName, role, created_by: session.user.id
+    });
+    if (error) { toast('Invite failed: ' + error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({
+      clinic_id: activeClinic.id, actor_id: session.user.id,
+      actor_name: profileDoc.owner || session.user.email, actor_role: 'owner',
+      action: 'invite.created', summary: `Invited ${email} as ${role}`
+    });
+    toast(`Invite created for ${email}! Tap "Copy Invite" to send via WhatsApp.`, 'ok');
+    await loadClinicData();
+  }
+
+  function copyInvite(email, role) {
+    const base = window.location.href.split('/').slice(0, -1).join('/') + '/index.html';
+    const msg = `You've been invited to ${profileDoc.clinic || activeClinic.name} (ClinicOS) as ${ROLE_LABELS[role] || role}.\n\nOpen: ${base}\nTap "Create Account" using this exact email: ${email}\nPassword rule: min 6 chars (A-Z, a-z, 0-9, symbol).`;
+    if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast('Invite message copied!', 'ok'));
+    else prompt('Copy invite message:', msg);
+  }
+
+  async function revokeInvite(id) {
+    if (!confirm('Revoke this pending invite?')) return;
+    const { error } = await sb.from('clinic_invites').update({ status: 'revoked' }).eq('id', id);
+    if (error) toast(error.message, 'err');
+    else { toast('Invite revoked.'); await loadClinicData(); }
+  }
+
+  async function updateRole(memberId, role) {
+    const { error } = await sb.from('clinic_members').update({ role }).eq('id', memberId);
+    if (error) { toast('Role update failed: ' + error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({
+      clinic_id: activeClinic.id, actor_id: session.user.id,
+      actor_name: profileDoc.owner || session.user.email, actor_role: 'owner',
+      action: 'member.role_updated', summary: `Changed member role to ${role}`
+    });
+    toast(`Role updated to ${ROLE_LABELS[role] || role}!`, 'ok');
+    await loadClinicData();
+  }
+
+  async function toggleActive(memberId, nextActive) {
+    const { error } = await sb.from('clinic_members').update({ active: nextActive }).eq('id', memberId);
+    if (error) { toast(error.message, 'err'); return; }
+    toast(nextActive ? 'Member reactivated.' : 'Member deactivated.', 'ok');
+    await loadClinicData();
+  }
+
+  async function saveRolePerms() {
+    const pages = readSelectedPages();
+    const next = {
+      manager: getRolePages('manager'),
+      doctor: getRolePages('doctor'),
+      reception: getRolePages('reception'),
+      staff: getRolePages('staff'),
+      ...(rolePerms || {}),
+      [permRole]: pages
+    };
+    const { error } = await sb.from('clinic_documents').upsert({
+      clinic_id: activeClinic.id, doc_key: 'permissions', data: next,
+      updated_by: session.user.id, updated_by_name: profileDoc.owner || session.user.email
+    }, { onConflict: 'clinic_id,doc_key' });
+    if (error) { toast('Save failed: ' + error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({
+      clinic_id: activeClinic.id, actor_id: session.user.id,
+      actor_name: profileDoc.owner || session.user.email, actor_role: 'owner',
+      action: 'permissions.role_updated', summary: `Updated ${ROLE_LABELS[permRole]} features (${pages.length} modules)`
+    });
+    toast(`${ROLE_LABELS[permRole]} permissions saved & synced live!`, 'ok');
+    await loadClinicData();
+  }
+
+  async function saveMemberPerms(memberId) {
+    const pages = readSelectedPages();
+    const m = members.find(x => x.id === memberId);
+    const { error } = await sb.from('clinic_members').update({ allowed_pages: pages }).eq('id', memberId);
+    if (error) { toast('Save failed: ' + error.message, 'err'); return; }
+    await sb.from('audit_logs').insert({
+      clinic_id: activeClinic.id, actor_id: session.user.id,
+      actor_name: profileDoc.owner || session.user.email, actor_role: 'owner',
+      action: 'permissions.member_updated', summary: `Assigned ${pages.length} custom features to ${m?.full_name || m?.email || memberId}`
+    });
+    toast(`Saved ${pages.length} features for ${m?.full_name || m?.email || 'member'}!`, 'ok');
+    await loadClinicData();
+  }
+
+  async function clearMemberOverride(memberId) {
+    const { error } = await sb.from('clinic_members').update({ allowed_pages: null }).eq('id', memberId);
+    if (error) { toast(error.message, 'err'); return; }
+    toast('Member now follows role default features.', 'ok');
+    await loadClinicData();
+  }
+
+  async function fetchAllClinicRecords() {
+    const all = [];
+    let from = 0;
+    while (true) {
+      const { data, error } = await sb.from('clinic_records').select('collection, record_id, data').eq('clinic_id', activeClinic.id).is('deleted_at', null).range(from, from + 999);
+      if (error) throw error;
+      if (!data?.length) break;
+      all.push(...data);
+      if (data.length < 1000) break;
+      from += 1000;
+    }
+    return all;
+  }
+
+  async function downloadBackup() {
+    try {
+      toast('Preparing full backup…');
+      const [docsRes, recs] = await Promise.all([
+        sb.from('clinic_documents').select('doc_key, data').eq('clinic_id', activeClinic.id),
+        fetchAllClinicRecords()
+      ]);
+      const db = {};
+      for (const k of DOC_KEYS) db[k] = {};
+      for (const col of COLLECTIONS) db[col] = [];
+      for (const d of docsRes.data || []) if (DOC_KEYS.includes(d.doc_key)) db[d.doc_key] = d.data;
+      for (const r of recs) if (Array.isArray(db[r.collection])) db[r.collection].push(r.data);
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ product: 'ClinicOS', version: 3, exportedAt: new Date().toISOString(), clinicId: activeClinic.id, db }, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ClinicOS-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Backup downloaded!', 'ok');
+    } catch (err) {
+      toast('Backup failed: ' + err.message, 'err');
+    }
+  }
+
+  async function saveConsent() {
+    const pid = $('opPt').value;
+    const p = patients.find(x => String(x.id) === String(pid));
+    if (!p) { toast('Select a patient first.', 'err'); return; }
+    const id = String(Date.now() + Math.floor(Math.random() * 10000));
+    const entry = {
+      id: Number(id), patientId: p.id, patient: p.name,
+      purpose: $('opPurpose').value, status: $('opStatus').value,
+      note: $('opNote').value.trim(), recordedAt: new Date().toISOString(),
+      recordedBy: profileDoc.owner || session.user.email
+    };
+    const { error } = await sb.from('clinic_records').upsert({
+      clinic_id: activeClinic.id, collection: 'consents', record_id: id, data: entry,
+      updated_by: session.user.id, updated_by_name: entry.recordedBy
+    }, { onConflict: 'clinic_id,collection,record_id' });
+    if (error) { toast(error.message, 'err'); return; }
+    toast(`Consent "${entry.status}" saved for ${p.name}!`, 'ok');
+    await loadClinicData();
+  }
+
+  async function exportPatient() {
+    const pid = $('opPt').value;
+    const p = patients.find(x => String(x.id) === String(pid));
+    if (!p) { toast('Select a patient first.', 'err'); return; }
+    const recs = await fetchAllClinicRecords();
+    const bundle = { exportedAt: new Date().toISOString(), clinic: profileDoc.clinic || activeClinic.name, patient: p };
+    for (const r of recs) {
+      const d = r.data || {};
+      if (String(d.patientId) === String(p.id) || (p.name && d.patient === p.name)) {
+        (bundle[r.collection] ||= []).push(d);
+      }
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `patient-data-${String(p.name || p.id).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await sb.from('audit_logs').insert({
+      clinic_id: activeClinic.id, actor_id: session.user.id,
+      actor_name: profileDoc.owner || session.user.email, actor_role: 'owner',
+      action: 'privacy.patient_export', summary: `Exported personal data for patient ID ${p.id}`
+    });
+    toast(`Exported data for ${p.name}!`, 'ok');
+    await loadClinicData();
+  }
+
+  async function erasePatient() {
+    const pid = $('opPt').value;
+    const p = patients.find(x => String(x.id) === String(pid));
+    if (!p) { toast('Select a patient first.', 'err'); return; }
+    if (prompt(`PERMANENT ERASURE (DPDP)\nRemoves ${p.name} and linked clinical records. Billing entries are anonymized.\nType ERASE to confirm:`) !== 'ERASE') return;
+    const recs = await fetchAllClinicRecords();
+    const delCols = new Set(['patients', 'appointments', 'clinicalRecords', 'prescriptions', 'documents', 'contactLogs', 'waitlist', 'queue', 'consents']);
+    let erased = 0;
+    for (const r of recs) {
+      const d = r.data || {};
+      const match = String(d.patientId) === String(p.id) || (p.name && d.patient === p.name) || (r.collection === 'patients' && String(r.record_id) === String(p.id));
+      if (!match) continue;
+      if (r.collection === 'bills') {
+        await sb.from('clinic_records').update({ data: { ...d, patient: '[Erased Patient]', patientId: null } }).eq('clinic_id', activeClinic.id).eq('collection', 'bills').eq('record_id', r.record_id);
+      } else if (delCols.has(r.collection)) {
+        await sb.from('clinic_records').delete().eq('clinic_id', activeClinic.id).eq('collection', r.collection).eq('record_id', r.record_id);
+        erased++;
+      }
+    }
+    await sb.from('audit_logs').insert({
+      clinic_id: activeClinic.id, actor_id: session.user.id,
+      actor_name: profileDoc.owner || session.user.email, actor_role: 'owner',
+      action: 'privacy.patient_erased', summary: `Erased ${erased} records for patient ID ${p.id} (bills anonymized)`
+    });
+    toast(`Erased ${erased} records for ${p.name}.`, 'ok');
+    await loadClinicData();
+  }
+
+  async function init() {
+    const cfg = window.CLINICOS_SUPABASE_CONFIG || {};
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+      $('app').innerHTML = `<section class="panel"><div class="msg-err">Supabase is not configured in <code>supabase-config.js</code>.</div></section>`;
+      return;
+    }
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    const { data } = await sb.auth.getSession();
+    if (data?.session) {
+      session = data.session;
+      await loadOwnerClinics();
+    } else {
+      renderAuth('');
+    }
+  }
+
+  window.OwnerApp = {
+    setTab: t => { tab = t; renderDashboard(); },
+    setPermMode: m => { permMode = m; renderDashboard(); },
+    setPermRole: r => { permRole = r; renderDashboard(); },
+    setPermMember: id => { permMemberId = id; renderDashboard(); },
+    setAuditFilter: v => { auditFilter = v; renderDashboard(); },
+    jumpToMemberPerms: id => { permMode = 'member'; permMemberId = id; tab = 'permissions'; renderDashboard(); },
+    toggleAllChips: on => {
+      document.querySelectorAll('#app input[data-page]').forEach(el => {
+        if (el.disabled) return;
+        el.checked = !!on;
+        el.closest('.chip')?.classList.toggle('on', !!on);
+      });
+    },
+    resetRoleDefault: () => {
+      const set = new Set(DEFAULT_ROLE_PAGES[permRole] || []);
+      document.querySelectorAll('#app input[data-page]').forEach(el => {
+        if (el.disabled) return;
+        const on = set.has(el.dataset.page);
+        el.checked = on;
+        el.closest('.chip')?.classList.toggle('on', on);
+      });
+      toast(`Loaded ${ROLE_LABELS[permRole]} defaults — click Save to apply.`);
+    },
+    switchClinic: id => loadOwnerClinics(id),
+    refresh: () => loadClinicData(),
+    saveProfile,
+    createInvite,
+    copyInvite,
+    revokeInvite,
+    updateRole,
+    toggleActive,
+    saveRolePerms,
+    saveMemberPerms,
+    clearMemberOverride,
+    downloadBackup,
+    saveConsent,
+    exportPatient,
+    erasePatient,
+    signOut: async () => { detachRealtime(); if (sb) await sb.auth.signOut(); session = null; renderAuth(''); }
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>
